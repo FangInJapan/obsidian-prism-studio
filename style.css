@@ -62,6 +62,10 @@ body.op-studio-active {
     --op-accent-warm: #e9b96c;
     --op-danger: #ff6b81;
     --op-ok: #5eead4;
+    --op-checkbox-bg: #111420;
+    --op-checkbox-border: #778697;
+    --op-checkbox-fill: var(--op-ice);
+    --op-checkbox-mark: #090a10;
 
     /* Component Accents (Swapped Cleanly in Day Mode) */
     --op-rail-active-bar: linear-gradient(180deg, var(--op-violet) 0%, var(--op-cyan) 100%);
@@ -154,6 +158,10 @@ body.op-studio-active.op-theme-day {
     --op-accent-warm: #c96442;
     --op-danger: #c4433b;
     --op-ok: #426b56;
+    --op-checkbox-bg: #fffaf3;
+    --op-checkbox-border: #786b60;
+    --op-checkbox-fill: var(--op-text-quote);
+    --op-checkbox-mark: #fff;
 
     /* Day Component Surfaces */
     --op-rail-active-bar: linear-gradient(180deg, #d97757 0%, #c96442 100%);
@@ -2388,7 +2396,47 @@ body.op-studio-active input[type="range"] {
 }
 
 body.op-studio-active input[type="checkbox"] {
-    accent-color: var(--op-accent-primary);
+    --SmartThemeCheckboxTickColor: var(--op-checkbox-mark);
+    accent-color: var(--op-checkbox-fill);
+    background-color: var(--op-checkbox-bg);
+    border-color: var(--op-checkbox-border);
+    box-shadow: none;
+    outline: none;
+    filter: none;
+}
+
+body.op-studio-active input[type="checkbox"]:is(:checked, :indeterminate) {
+    background-color: var(--op-checkbox-fill);
+    border-color: var(--op-checkbox-fill);
+}
+
+body.op-studio-active input[type="checkbox"]:indeterminate::before {
+    transform: scale(1);
+    clip-path: inset(38% 0);
+}
+
+body.op-studio-active input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--op-checkbox-fill);
+}
+
+body.op-studio-active input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--op-checkbox-fill) !important;
+    outline-offset: 2px;
+}
+
+body.op-studio-active input[type="checkbox"]:disabled {
+    opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+    body.op-studio-active input[type="checkbox"] {
+        appearance: auto;
+        accent-color: auto;
+    }
+
+    body.op-studio-active input[type="checkbox"]::before {
+        content: none;
+    }
 }
 
 body.op-studio-active .options-content a,
