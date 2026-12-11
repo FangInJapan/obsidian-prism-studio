@@ -95,7 +95,7 @@ body.op-studio-active {
 
     /* Structural Layout Tokens */
     --op-rail-width: 60px;
-    --op-masthead-height: 62px;
+    --op-stage-top: 12px;
     --op-portrait-width: clamp(260px, 27.5vw, 396px);
     --op-stage-gap: 20px;
 
@@ -313,51 +313,21 @@ body.op-studio-active :focus-visible {
 }
 
 /* ==========================================================================
-   2. Desktop Architecture — Left Slim Rail, Masthead & Smooth Left-Slide Drawers
+   2. Desktop Architecture — Left Slim Rail & Smooth Left-Slide Drawers
    ========================================================================== */
+
+body.op-studio-active #op-rail-brand {
+    display: none;
+}
 
 @media screen and (min-width: 1001px) {
 
-    /* Top Editorial Masthead: "SillyTavern —————————" */
+    body.op-studio-active {
+        --topBarBlockSize: var(--op-stage-top);
+    }
+
     body.op-studio-active #top-bar {
-        position: fixed !important;
-        top: 0 !important;
-        left: var(--op-rail-width) !important;
-        right: 0 !important;
-        width: auto !important;
-        height: var(--op-masthead-height) !important;
-        margin: 0 !important;
-        padding: 0 28px 0 24px !important;
-        display: flex !important;
-        align-items: center;
-        gap: 20px;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        pointer-events: none;
-        z-index: 3000;
-    }
-
-    body.op-studio-active #top-bar::before {
-        content: "SillyTavern";
-        font-family: var(--op-font-display);
-        font-size: clamp(24px, 2.25vw, 33px);
-        font-weight: 400;
-        letter-spacing: 0.015em;
-        color: var(--op-text-bright);
-        line-height: 1;
-        white-space: nowrap;
-    }
-
-    body.op-studio-active #top-bar::after {
-        content: "";
-        flex: 0 1 260px;
-        min-width: 72px;
-        height: 1px;
-        background: var(--op-rule-grad);
-        transform: translateY(2px);
+        display: none !important;
     }
 
     /* Far-Left Vertical Slim Navigation Rail (NO backdrop-filter/transform on parent
@@ -381,20 +351,14 @@ body.op-studio-active :focus-visible {
         z-index: 3010;
     }
 
-    body.op-studio-active #top-settings-holder::before {
-        content: "ST //";
-        display: flex;
-        align-items: center;
-        justify-content: center;
+    body.op-studio-active #op-rail-brand {
+        display: block;
+        box-sizing: border-box;
         width: 100%;
-        height: var(--op-masthead-height);
+        height: 56px;
         flex-shrink: 0;
-        font-family: var(--op-font-display);
-        font-style: italic;
-        font-size: 16px;
-        font-weight: 500;
-        letter-spacing: 0.08em;
-        color: var(--op-text-bright);
+        object-fit: contain;
+        padding: 10px 12px;
         border-bottom: 1px solid var(--op-hairline);
         margin-bottom: 8px;
     }
@@ -601,7 +565,7 @@ body.op-studio-active #AdvancedFormatting.drawer-content.openDrawer {
 
     body.op-studio-active #sheld {
         position: fixed !important;
-        top: var(--op-masthead-height) !important;
+        top: var(--op-stage-top) !important;
         bottom: 18px !important;
         left: calc(var(--op-rail-width) + var(--op-stage-gap)) !important;
         right: var(--op-stage-gap) !important;
@@ -621,7 +585,7 @@ body.op-studio-active #AdvancedFormatting.drawer-content.openDrawer {
     /* When Left Portrait is Open: O(1) body.op-has-portrait (no body:has() tree scans per token!) */
     body.op-studio-active.op-has-portrait #sheld,
 body.op-studio-active.waifuMode #sheld {
-        top: var(--op-masthead-height) !important;
+        top: var(--op-stage-top) !important;
         bottom: 18px !important;
         height: auto !important;
         max-height: none !important;
@@ -636,13 +600,13 @@ body.op-studio-active.waifuMode #sheld {
 body.op-studio-active .zoomed_avatar[forChar],
 body.op-studio-active.waifuMode .zoomed_avatar[forChar] {
         position: fixed !important;
-        top: var(--op-masthead-height) !important;
+        top: var(--op-stage-top) !important;
         left: calc(var(--op-rail-width) + 20px) !important;
         right: auto !important;
         bottom: 18px !important;
         width: var(--op-portrait-width) !important;
         max-width: var(--op-portrait-width) !important;
-        height: calc(100dvh - var(--op-masthead-height) - 18px) !important;
+        height: calc(100dvh - var(--op-stage-top) - 18px) !important;
         max-height: none !important;
         aspect-ratio: auto !important;
         margin: 0 !important;
@@ -829,7 +793,7 @@ body.op-studio-active .zoomed_avatar[forChar]:hover .panelControlBar {
     body.op-studio-active #op-portrait-restore {
         position: fixed;
         left: calc(var(--op-rail-width) + 8px);
-        top: calc(var(--op-masthead-height) + 14px);
+        top: calc(var(--op-stage-top) + 14px);
         z-index: 45;
         padding: 7px 11px;
         background: var(--op-surface-strong);
@@ -849,11 +813,11 @@ body.op-studio-active .zoomed_avatar[forChar]:hover .panelControlBar {
     /* Visual Novel / Expression Holder also docks seamlessly on left */
     body.op-studio-active.waifuMode #expression-wrapper {
         position: fixed !important;
-        top: var(--op-masthead-height) !important;
+        top: var(--op-stage-top) !important;
         left: calc(var(--op-rail-width) + 20px) !important;
         bottom: 18px !important;
         width: var(--op-portrait-width) !important;
-        height: calc(100dvh - var(--op-masthead-height) - 18px) !important;
+        height: calc(100dvh - var(--op-stage-top) - 18px) !important;
         z-index: 35 !important;
         display: flex !important;
         background: var(--op-card-bg);

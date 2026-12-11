@@ -1,5 +1,5 @@
 /**
- * Obsidian Prism Studio — All-in-One SillyTavern UI Theme & Studio Extension (v2.3.3)
+ * Obsidian Prism Studio — All-in-One SillyTavern UI Theme & Studio Extension
  *
  * Self-contained single-URL extension (no separate Theme JSON import required):
  *  0. Built-in Dual Themes: Obsidian Prism (Night) + Ivory Vellum (Day), cleanly scoped to body.op-studio-active
@@ -876,6 +876,13 @@ function mountRailExtras() {
     const rail = document.getElementById('top-settings-holder');
     if (!rail || document.getElementById('op-rail-extras')) return;
 
+    const brand = document.createElement('img');
+    brand.id = 'op-rail-brand';
+    brand.src = 'img/logo.svg';
+    brand.alt = 'SillyTavern';
+    brand.decoding = 'async';
+    rail.prepend(brand);
+
     const dock = document.createElement('div');
     dock.id = 'op-rail-extras';
 
@@ -1432,7 +1439,7 @@ export function destroy() {
             // Ignore
         }
     }
-    ['op-auto-portrait', 'op-portrait-restore', 'op-rail-extras', 'op-snow-canvas', 'op-gallery-backdrop'].forEach(
+    ['op-auto-portrait', 'op-portrait-restore', 'op-rail-brand', 'op-rail-extras', 'op-snow-canvas', 'op-gallery-backdrop'].forEach(
         (id) => document.getElementById(id)?.remove()
     );
     document.body.classList.remove(

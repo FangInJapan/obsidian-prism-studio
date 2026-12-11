@@ -4,7 +4,7 @@
     "js": "index.js",
     "css": "style.css",
     "author": "1798547983tt",
-    "version": "2.3.6",
+    "version": "2.3.7",
     "homePage": "https://github.com/FangInJapan/obsidian-prism-studio",
     "minimum_client_version": "1.17.0",
     "auto_update": false,
