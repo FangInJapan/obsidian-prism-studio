@@ -1877,24 +1877,6 @@ body.op-studio-active #chat .mes_text > blockquote strong {
     font-weight: 600;
 }
 
-/* Day Mode Auto-Contrast Guard for Rolecard Custom HTML (Dark Boxes + Faint Text on Cream) */
-body.op-studio-active.op-theme-day #chat .mes_text [data-op-day-fg="light"] {
-    color: #f4f1ea !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-body.op-studio-active.op-theme-day #chat .mes_text [data-op-day-fg="dark"] {
-    color: #262320 !important;
-}
-
-body.op-studio-active.op-theme-day #chat .mes_text [data-op-day-fg="muted"] {
-    color: #5b534a !important;
-}
-
-body.op-studio-active.op-theme-day #chat .mes_text [data-op-day-fg="custom"] {
-    color: var(--op-day-fg) !important;
-}
-
 body.op-studio-active #chat .mes_text a {
     color: var(--op-accent-primary);
     text-decoration: underline;
@@ -1976,9 +1958,9 @@ body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper .avatar img {
 
 body.op-studio-active #chat .mes[is_user="true"] .mes_block {
     position: relative;
-    flex: 0 1 auto !important;
-    min-width: min(300px, calc(100% - 118px));
-    max-width: min(64%, 540px);
+    flex: 0 1 min(84%, 1000px) !important;
+    min-width: 0;
+    max-width: min(84%, 1000px);
     padding: 16px 22px 20px 22px !important;
     margin: 0 !important;
     border-radius: 2px !important;
@@ -2016,7 +1998,8 @@ body.op-studio-active #chat .mes[is_user="true"] .ch_name {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 4px 10px;
     margin-bottom: 4px;
 }
 
@@ -2046,6 +2029,34 @@ body.op-studio-active #chat .mes[is_user="true"] .mes_text::before {
     height: 1px;
     background: var(--op-hairline-bright);
     margin: 4px 0 12px 0;
+}
+
+body.op-studio-active #chat .mes .op-message-toggle {
+    z-index: 1;
+    flex: 0 0 auto;
+    min-height: 28px;
+    padding: 2px 9px;
+    border: 1px solid var(--op-hairline-mid);
+    border-radius: 3px;
+    background: var(--op-btn-bg);
+    color: var(--op-text-primary);
+    font: 0.8em var(--op-font-ui);
+    cursor: pointer;
+}
+
+body.op-studio-active #chat .mes .op-message-toggle:hover {
+    background: var(--op-btn-hover);
+    border-color: var(--op-hairline-bright);
+}
+
+body.op-studio-active #chat .mes .op-message-toggle:focus-visible {
+    outline: 2px solid var(--op-accent-primary);
+    outline-offset: 2px;
+}
+
+body.op-studio-active #chat .mes .op-message-toggle[hidden],
+body.op-studio-active #chat .mes_block:has(> .ch_name > .op-message-toggle[aria-expanded="false"]) > .mes_text:not(:has(.edit_textarea)) {
+    display: none !important;
 }
 
 /* System Messages & Controls */
@@ -2778,9 +2789,13 @@ body.op-studio-active #chat .last_mes[is_user="true"] .mesAvatarWrapper {
     }
 
     body.op-studio-active #chat .mes[is_user="true"] .mes_block {
-        min-width: 0;
-        max-width: calc(100% - 58px);
+        flex: 1 1 0 !important;
+        max-width: none;
         padding: 12px 14px 14px 14px !important;
+    }
+
+    body.op-studio-active #chat .mes .op-message-toggle {
+        min-height: 36px;
     }
 
     /* Safe Area & Touch-Friendly Bottom Input Bar */

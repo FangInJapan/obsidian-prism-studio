@@ -2,6 +2,8 @@
 
 一个链接即可在 SillyTavern 内一键安装，**无需再单独导入任何主题 JSON**。内置两套完整视觉美学与全套运行时增强，关闭或卸载扩展即可瞬间无痕还原酒馆原生界面。
 
+本分支基于 [1798547983tt 的原项目](https://github.com/1798547983tt/obsidian-prism-studio)。新版加宽了右侧用户消息，消息标题栏的「折叠」可收起正文，点「展开」即可恢复。日间和夜间都会根据消息背景调整偏淡的正文、状态文字与低对比度的渐变色。
+
 ## 内置双主题（左栏 `☀ / ☾` 一键丝滑切换）
 - **夜间模式 · Obsidian Prism（黑曜石棱镜）**：深邃黑曜石画布 + 斜向棱镜极光 + 暖香槟金 AI 竖线与对白 + 青紫棱镜用户卡片。
 - **日间模式 · Ivory Vellum（象牙暖笺）**：人文极简暖纸底色（`#F4F1EA` / `#FAF8F4`）+ 棉纸微颗粒质感 + 浓咖炭墨衬线排版 + 陶土红视觉锚点，预设区启用/停用条目均做高对比度适配。
@@ -20,7 +22,7 @@
 1. 打开 SillyTavern → 点击 **扩展 (Extensions)** → **安装扩展 (Install Extension)**。
 2. 粘贴本仓库地址：
    ```text
-   https://github.com/1798547983tt/obsidian-prism-studio
+   https://github.com/FangInJapan/obsidian-prism-studio
    ```
 3. 点击安装并刷新页面即可直接生效（**不需要额外导入 UI Theme JSON**）。
 
