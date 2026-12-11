@@ -1854,6 +1854,17 @@ body.op-studio-active.op-theme-day #chat .mes_text .dl-bubble-view > p.dl-bubble
     text-shadow: none !important;
 }
 
+/* Solid lettering keeps these rolecard titles legible on the night canvas. */
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-sect-title, .custom-dl-sect-title) {
+    color: #bedfff !important;
+    -webkit-text-fill-color: currentColor !important;
+    -webkit-text-stroke-width: 0 !important;
+    background: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    animation: none !important;
+}
+
 body.op-studio-active #chat .mes_text > p em,
 body.op-studio-active #chat .mes_text > p i,
 body.op-studio-active #chat .mes_text > em,
@@ -2022,11 +2033,14 @@ body.op-studio-active #chat .mes[is_user="true"] .mes_text {
     position: relative;
     z-index: 1;
     font-family: var(--op-font-editorial);
-    font-size: calc(var(--mainFontSize) * 1.04);
     line-height: 1.74;
     letter-spacing: 0.03em;
     color: var(--op-text-bright);
     padding: 0;
+}
+
+body.op-studio-active #chat .mes[is_user="true"] .mes_text:not(:has(> .edit_textarea)) {
+    font-size: calc(var(--mainFontSize) * 0.72) !important;
 }
 
 body.op-studio-active #chat .mes[is_user="true"] .mes_text::before {
