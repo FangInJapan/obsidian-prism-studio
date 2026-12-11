@@ -1847,6 +1847,13 @@ body.op-studio-active #chat .mes_text p:last-child {
     margin-bottom: 0;
 }
 
+/* The rolecard applies night-colored text directly to these paragraphs. */
+body.op-studio-active.op-theme-day #chat .mes_text .dl-bubble-view > p.dl-bubble-narration {
+    color: #3b3026 !important;
+    -webkit-text-fill-color: currentColor !important;
+    text-shadow: none !important;
+}
+
 body.op-studio-active #chat .mes_text > p em,
 body.op-studio-active #chat .mes_text > p i,
 body.op-studio-active #chat .mes_text > em,
@@ -2055,7 +2062,8 @@ body.op-studio-active #chat .mes .op-message-toggle:focus-visible {
 }
 
 body.op-studio-active #chat .mes .op-message-toggle[hidden],
-body.op-studio-active #chat .mes_block:has(> .ch_name > .op-message-toggle[aria-expanded="false"]) > .mes_text:not(:has(.edit_textarea)) {
+body.op-studio-active #chat .mes_block:has(> .ch_name > .op-message-toggle[aria-expanded="false"]):not(:has(> .mes_text .edit_textarea))
+    > :is(.mes_text, .mes_reasoning_details, .mes_media_wrapper, .mes_file_wrapper, .mes_bias) {
     display: none !important;
 }
 

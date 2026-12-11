@@ -1,5 +1,5 @@
 /**
- * Obsidian Prism Studio — All-in-One SillyTavern UI Theme & Studio Extension (v2.3.2)
+ * Obsidian Prism Studio — All-in-One SillyTavern UI Theme & Studio Extension (v2.3.3)
  *
  * Self-contained single-URL extension (no separate Theme JSON import required):
  *  0. Built-in Dual Themes: Obsidian Prism (Night) + Ivory Vellum (Day), cleanly scoped to body.op-studio-active
@@ -15,6 +15,7 @@ const EXT_ID = 'obsidian-prism-studio';
 const STORAGE_MODE = 'obsidian_prism_studio_mode';
 const STORAGE_SNOW = 'obsidian_prism_studio_snow';
 const STORAGE_PORTRAIT_COLLAPSED = 'obsidian_prism_studio_portrait_collapsed';
+const USER_MESSAGE_TOGGLE = ':scope > .mes_block > .ch_name > .op-message-toggle';
 
 const MAX_CONCURRENT_PROBES = 3;
 const SNOW_FRAME_MS = 50; // ~20fps featherweight drift cadence
@@ -571,7 +572,7 @@ const CONTRAST_SKIP_TAGS = new Set([
 ]);
 const CSS_COLOR_TOKEN = /rgba?\([^()]*\)|color\(srgb\s+[^()]*\)/gi;
 const MIN_TEXT_CONTRAST = 4.5;
-const ADJUSTED_TEXT_CONTRAST = 5;
+const DAY_PROSE_CONTRAST = 7;
 
 function parseCssColor(value) {
     const str = value.trim();
@@ -639,8 +640,8 @@ function textContrast(color, bg, bgLuminance, opacity) {
     return contrastRatio(relLuminance(blendOver({ ...color, a: color.a * opacity }, bg)), bgLuminance);
 }
 
-function adjustTextColor(color, bg, bgLuminance, opacity) {
-    if (textContrast(color, bg, bgLuminance, opacity) >= MIN_TEXT_CONTRAST) return null;
+function adjustTextColor(color, bg, bgLuminance, opacity, minContrast) {
+    if (textContrast(color, bg, bgLuminance, opacity) >= minContrast) return null;
 
     const edge = contrastRatio(0, bgLuminance) >= contrastRatio(1, bgLuminance) ? 0 : 255;
     let low = 0;
@@ -654,29 +655,30 @@ function adjustTextColor(color, bg, bgLuminance, opacity) {
     // Pull the original color toward the more readable endpoint by the smallest amount.
     for (let i = 0; i < 9; i++) {
         const amount = (low + high) / 2;
-        if (textContrast(mix(amount), bg, bgLuminance, opacity) >= ADJUSTED_TEXT_CONTRAST) high = amount;
+        if (textContrast(mix(amount), bg, bgLuminance, opacity) >= minContrast + 0.5) high = amount;
         else low = amount;
     }
     const { r, g, b } = mix(high);
     return `rgb(${r}, ${g}, ${b})`;
 }
 
-function getTextContrastStyles(style, bg, parentOpacity) {
+function getTextContrastStyles(style, bg, parentOpacity, isProse) {
     const opacity = Number(style.opacity);
     const effectiveOpacity = opacity * parentOpacity;
     const bgLuminance = relLuminance(bg);
+    const minContrast = state.dayMode && isProse && bgLuminance >= 0.65 ? DAY_PROSE_CONTRAST : MIN_TEXT_CONTRAST;
     const contrastAtEndpoint = (alpha) => Math.max(
         textContrast({ r: 0, g: 0, b: 0, a: 1 }, bg, bgLuminance, alpha),
         textContrast({ r: 255, g: 255, b: 255, a: 1 }, bg, bgLuminance, alpha)
     );
-    const readableOpacity = opacity < 1 && contrastAtEndpoint(effectiveOpacity) < MIN_TEXT_CONTRAST
+    const readableOpacity = opacity < 1 && contrastAtEndpoint(effectiveOpacity) < minContrast
         ? parentOpacity : effectiveOpacity;
     const styles = [];
 
     if (style.backgroundClip === 'text' && style.backgroundImage.includes('gradient(')) {
         const adjusted = style.backgroundImage.replace(CSS_COLOR_TOKEN, (stop) => {
             const color = parseCssColor(stop);
-            return color ? adjustTextColor(color, bg, bgLuminance, readableOpacity) ?? stop : stop;
+            return color ? adjustTextColor(color, bg, bgLuminance, readableOpacity, MIN_TEXT_CONTRAST) ?? stop : stop;
         });
         if (adjusted !== style.backgroundImage) styles.push(['background-image', adjusted]);
         if (style.textShadow !== 'none') styles.push(['text-shadow', 'none']);
@@ -689,7 +691,7 @@ function getTextContrastStyles(style, bg, parentOpacity) {
     } else {
         const color = parseCssColor(style.getPropertyValue('-webkit-text-fill-color')) ?? parseCssColor(style.color);
         if (!color || color.a === 0) return styles;
-        const adjusted = adjustTextColor(color, bg, bgLuminance, readableOpacity);
+        const adjusted = adjustTextColor(color, bg, bgLuminance, readableOpacity, minContrast);
         if (adjusted) styles.push(['color', adjusted], ['-webkit-text-fill-color', 'currentColor']);
     }
     if (readableOpacity !== effectiveOpacity) styles.push(['opacity', '1']);
@@ -755,7 +757,8 @@ function scanMessageContrast(mes) {
         const bg = resolveElementBg(style, parentBg);
         let opacity = Number(style.opacity) * parentOpacity;
         if (hasDirectText(el) || style.backgroundClip === 'text') {
-            const styles = getTextContrastStyles(style, bg, parentOpacity);
+            const isProse = el === mesText || el.matches('p, pre.dl-bubble-narration');
+            const styles = getTextContrastStyles(style, bg, parentOpacity, isProse);
             if (styles.length) fixes.push({ el, styles });
             if (styles.some(([property]) => property === 'opacity')) opacity = parentOpacity;
         }
@@ -780,32 +783,42 @@ function resetMessageContrast() {
     state.contrastScanned = new WeakSet();
 }
 
-function observeMessageContrast(mes) {
-    if (state.contrastScanned.has(mes)) return;
+function deferMessageContrast(mes) {
+    if (mes.getAttribute('is_user') === 'true') {
+        return mes.querySelector(USER_MESSAGE_TOGGLE)?.getAttribute('aria-expanded') === 'false';
+    }
+    return state.isGenerating && mes.classList.contains('last_mes');
+}
+
+function observeMessageContrast(mes, chat) {
+    if (state.contrastScanned.has(mes) || deferMessageContrast(mes)) return;
     if (typeof IntersectionObserver === 'undefined') {
         scanMessageContrast(mes);
         return;
     }
-    if (!state.contrastObserver) {
+    if (state.contrastObserver?.root !== chat) {
+        state.contrastObserver?.disconnect();
         state.contrastObserver = new IntersectionObserver((entries, observer) => {
-            if (state.isGenerating || !state.initialized) return;
+            if (!state.initialized) return;
             for (const entry of entries) {
                 if (!entry.isIntersecting) continue;
                 observer.unobserve(entry.target);
-                scanMessageContrast(entry.target);
+                if (!deferMessageContrast(entry.target)) scanMessageContrast(entry.target);
             }
-        }, { rootMargin: '240px 0px' });
+        }, { root: chat, rootMargin: '160px 0px' });
     }
     state.contrastObserver.observe(mes);
 }
 
 function scheduleContrastScan(mes) {
     if (mes) state.contrastScanned.delete(mes);
-    if (state.isGenerating || state.contrastTimer) return;
+    if ((mes && deferMessageContrast(mes)) || state.contrastTimer) return;
     state.contrastTimer = setTimeout(() => {
         state.contrastTimer = 0;
-        if (!state.initialized || state.isGenerating) return;
-        for (const message of document.querySelectorAll('#chat .mes')) observeMessageContrast(message);
+        if (!state.initialized) return;
+        const chat = document.getElementById('chat');
+        if (!chat) return;
+        for (const message of chat.querySelectorAll('.mes')) observeMessageContrast(message, chat);
     }, 60);
 }
 
@@ -814,6 +827,7 @@ function scheduleContrastScan(mes) {
    ========================================================================== */
 
 function setUserMessageExpanded(button, expanded) {
+    if (button.getAttribute('aria-expanded') === String(expanded)) return;
     button.textContent = expanded ? '折叠' : '展开';
     button.setAttribute('aria-expanded', String(expanded));
 }
@@ -824,12 +838,12 @@ function syncUserMessageToggle(mes) {
     const header = mes.querySelector(':scope > .mes_block > .ch_name');
     if (!mesText || !header) return;
 
-    let button = header.querySelector(':scope > .op-message-toggle');
+    let button = mes.querySelector(USER_MESSAGE_TOGGLE);
     if (!button) {
         button = document.createElement('button');
         button.className = 'op-message-toggle';
         button.type = 'button';
-        setUserMessageExpanded(button, true);
+        setUserMessageExpanded(button, false);
         const nativeButtons = header.querySelector(':scope > .mes_buttons');
         header.insertBefore(button, nativeButtons);
     }
@@ -838,7 +852,7 @@ function syncUserMessageToggle(mes) {
         mesText.setAttribute('data-op-message-id', '');
     }
     button.setAttribute('aria-controls', mesText.id);
-    button.hidden = !mesText.textContent.trim() || Boolean(mesText.querySelector('.edit_textarea'));
+    button.hidden = Boolean(mesText.querySelector('.edit_textarea'));
     if (button.hidden) setUserMessageExpanded(button, true);
 }
 
@@ -1222,9 +1236,10 @@ function initRuntime() {
             if (button) {
                 const expanded = button.getAttribute('aria-expanded') !== 'true';
                 setUserMessageExpanded(button, expanded);
-                if (expanded) scheduleContrastScan(button.closest('.mes'));
+                if (expanded) scheduleContrastScan();
+                else state.contrastObserver?.unobserve(button.closest('.mes'));
             } else if (target.closest?.('.mes_edit')) {
-                const toggle = target.closest('.mes')?.querySelector('.op-message-toggle');
+                const toggle = target.closest('.mes')?.querySelector(USER_MESSAGE_TOGGLE);
                 if (toggle) setUserMessageExpanded(toggle, true);
             }
         }, true);
@@ -1321,7 +1336,6 @@ function initRuntime() {
         bindEvent(et.MESSAGE_UPDATED, markMessageUpdated);
         bindEvent(et.GENERATION_STARTED, () => {
             state.isGenerating = true;
-            state.contrastObserver?.disconnect();
         });
         const finishGeneration = () => {
             state.isGenerating = false;
