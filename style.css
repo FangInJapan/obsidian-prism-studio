@@ -1847,9 +1847,13 @@ body.op-studio-active #chat .mes_text p:last-child {
     margin-bottom: 0;
 }
 
-/* The rolecard applies night-colored text directly to these paragraphs. */
+/* Override MUJI's message-level ink while leaving inline accent colors intact. */
+body.op-studio-active.op-theme-day #chat .mes:not([is_system="true"]) > .mes_block > .mes_text,
 body.op-studio-active.op-theme-day #chat .mes_text .dl-bubble-view > p.dl-bubble-narration {
-    color: #3b3026 !important;
+    color: var(--op-text-primary) !important;
+}
+
+body.op-studio-active.op-theme-day #chat .mes_text .dl-bubble-view > p.dl-bubble-narration {
     -webkit-text-fill-color: currentColor !important;
     text-shadow: none !important;
 }
