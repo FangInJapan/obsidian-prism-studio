@@ -1854,6 +1854,77 @@ body.op-studio-active.op-theme-day #chat .mes_text .dl-bubble-view > p.dl-bubble
     text-shadow: none !important;
 }
 
+/* SillyTavern's universal text shadow still paints a glyph at zero blur. */
+body.op-studio-active:not(.op-theme-day) #chat .mes_text {
+    --SmartThemeShadowColor: transparent !important;
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-soul-blue, .custom-dl-soul-blue) {
+    --op-rolecard-gradient: linear-gradient(120deg, #63c8ff, #d5f2ff 50%, #62a9ef);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-soul-pink, .custom-dl-soul-pink) {
+    --op-rolecard-gradient: linear-gradient(120deg, #f88ebe, #ffe0ef 50%, #ee78b8);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(
+    .dl-soul-dark, .custom-dl-soul-dark, .dl-soul-abyss, .custom-dl-soul-abyss,
+    .dl-soul-purple, .custom-dl-soul-purple
+) {
+    --op-rolecard-gradient: linear-gradient(120deg, #bb91fa, #efd6ff 45%, #b487ef);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(
+    .dl-soul-gold, .custom-dl-soul-gold, .dl-skill-name, .custom-dl-skill-name
+) {
+    --op-rolecard-gradient: linear-gradient(120deg, #ffd376, #fff1bb 50%, #f2b959);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-soul-jade, .custom-dl-soul-jade) {
+    --op-rolecard-gradient: linear-gradient(120deg, #6bd6ad, #dcfbe8 55%, #5ccaa3);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(
+    .dl-soul-blue, .custom-dl-soul-blue, .dl-soul-pink, .custom-dl-soul-pink,
+    .dl-soul-dark, .custom-dl-soul-dark, .dl-soul-abyss, .custom-dl-soul-abyss,
+    .dl-soul-purple, .custom-dl-soul-purple, .dl-soul-gold, .custom-dl-soul-gold,
+    .dl-skill-name, .custom-dl-skill-name, .dl-soul-jade, .custom-dl-soul-jade
+) {
+    background-image: var(--op-rolecard-gradient) !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    -webkit-text-stroke-width: 0 !important;
+    text-shadow: none !important;
+    filter: none !important;
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-skill-tag, .custom-dl-skill-tag) {
+    background-clip: padding-box !important;
+    -webkit-text-fill-color: currentColor !important;
+    text-shadow: none !important;
+}
+
+/* Keep light-ring outlines visible without changing their SVG geometry. */
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-ring-totem, .custom-dl-ring-totem)[data-ring-kind="light"] {
+    --op-ring-outer: color-mix(in srgb, var(--ring-ink, #c77dff) 78%, white);
+    --op-ring-inner: color-mix(in srgb, var(--ring-inner, #f1d4ff) 90%, white);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-ring-totem, .custom-dl-ring-totem)[data-ring-kind="light"]
+    > svg :is(.dl-ring-halo, .custom-dl-ring-halo, .dl-ring-orbit, .custom-dl-ring-orbit) {
+    stroke: var(--op-ring-outer);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-ring-totem, .custom-dl-ring-totem)[data-ring-kind="light"]
+    > svg :is(.dl-ring-orbit-inner, .custom-dl-ring-orbit-inner) {
+    stroke: var(--op-ring-inner);
+}
+
+body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-ring-totem, .custom-dl-ring-totem)[data-ring-kind="light"]
+    > svg :is(.dl-ring-star, .custom-dl-ring-star) {
+    fill: var(--op-ring-inner);
+}
+
 /* Solid lettering keeps these rolecard titles legible on the night canvas. */
 body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-sect-title, .custom-dl-sect-title) {
     color: #bedfff !important;
