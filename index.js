@@ -32,7 +32,7 @@ const hdUrlCache = new Map();
 const state = {
     initialized: false,
     dayMode: false,
-    snowEnabled: true,
+    snowEnabled: false,
     portraitCollapsed: false,
     currentPortraitSrc: '',
     observers: [],
@@ -1219,8 +1219,8 @@ function initRuntime() {
 
     state.dayMode = readPref(STORAGE_MODE, 'night') === 'day';
     const savedSnow = readPref(STORAGE_SNOW, null);
-    // Default ON for desktop, default OFF for mobile battery smoothness (still user-toggleable via ❄)
-    state.snowEnabled = savedSnow === null ? window.innerWidth > 1000 : savedSnow !== '0';
+    // Keep idle decoration static. Snow runs only after an explicit opt-in via ❄.
+    state.snowEnabled = savedSnow === '1';
     state.portraitCollapsed = readPref(STORAGE_PORTRAIT_COLLAPSED, '0') === '1';
 
     mountRailExtras();

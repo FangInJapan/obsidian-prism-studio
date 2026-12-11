@@ -30,7 +30,10 @@ body.op-studio-active {
     --op-surface-elevated: rgba(20, 22, 34, 0.92);
     --op-card-bg: #0b0c13;
     --op-rail-bg: linear-gradient(180deg, rgba(7, 8, 13, 0.97) 0%, rgba(5, 5, 10, 0.99) 100%);
-    --op-chat-bg: rgba(7, 8, 13, 0.74);
+    --op-chat-bg: #0c0f15;
+    --op-orbit-image: url('./assets/orbit-night.svg');
+    --op-panel-bg: #11151c;
+    --op-panel-wash: rgba(142, 196, 203, 0.055);
     --op-input-bg: rgba(9, 10, 16, 0.90);
     --op-field-bg: rgba(6, 7, 12, 0.88);
     --op-btn-bg: rgba(255, 255, 255, 0.045);
@@ -132,7 +135,10 @@ body.op-studio-active.op-theme-day {
     --op-surface-elevated: #ebe5d9;
     --op-card-bg: #e7e1d5;
     --op-rail-bg: linear-gradient(180deg, rgba(247, 244, 237, 0.98) 0%, rgba(239, 234, 224, 0.99) 100%);
-    --op-chat-bg: rgba(252, 250, 246, 0.88);
+    --op-chat-bg: #fcfaf6;
+    --op-orbit-image: url('./assets/orbit-day.svg');
+    --op-panel-bg: #fcfaf6;
+    --op-panel-wash: rgba(154, 115, 80, 0.055);
     --op-input-bg: rgba(253, 251, 247, 0.96);
     --op-field-bg: rgba(240, 235, 225, 0.90);
     --op-btn-bg: rgba(44, 38, 32, 0.045);
@@ -228,7 +234,7 @@ body.op-studio-active.op-theme-day {
 }
 
 /* ==========================================================================
-   1. Canvas Atmosphere (Obsidian Aurora in Night / Warm Sunlit Paper in Day)
+   1. Static Orbital Atmosphere (No frame loop, canvas, blur or moving mesh)
    ========================================================================== */
 
 html:has(body.op-studio-active),
@@ -253,58 +259,46 @@ body.op-studio-active.op-theme-day #bg_custom {
     filter: sepia(0.35) brightness(1.15) saturate(0.45);
 }
 
-/* Night: Upper-Center Diagonal Prismatic Aurora Beam (Localized 300px band, ZERO mask-image GPU pass!) */
+/* Precomputed SVG line art is cached as an ordinary background image.
+   Cropped corner placement keeps the central reading column quiet. */
 body.op-studio-active::before {
     content: "";
     position: fixed;
     top: 0;
-    left: 0;
     right: 0;
-    height: 300px;
+    width: min(640px, 100vw);
+    height: min(740px, 100dvh);
     pointer-events: none;
-    z-index: 1;
+    z-index: 0;
     contain: strict;
-    background:
-        linear-gradient(
-            156deg,
-            transparent 0%,
-            transparent 37%,
-            rgba(157, 92, 255, 0.14) 38.2%,
-            rgba(224, 86, 253, 0.46) 39.2%,
-            rgba(255, 242, 206, 0.84) 39.8%,
-            rgba(56, 232, 255, 0.56) 40.5%,
-            rgba(157, 92, 255, 0.12) 41.8%,
-            transparent 43.2%,
-            transparent 100%
-        ),
-        radial-gradient(ellipse 36% 52% at 50% 0%, rgba(157, 92, 255, 0.18) 0%, rgba(56, 232, 255, 0.08) 46%, transparent 78%);
+    background: var(--op-orbit-image) right -360px top -260px / 1000px 1000px no-repeat;
 }
 
-/* Night: Lightweight Bottom-Left Corner Accent (Localized 240x240 corner, ZERO full-screen repaint!) */
+/* A smaller echo balances the opposite corner, with no repeated tiling. */
 body.op-studio-active::after {
     content: "";
     position: fixed;
     left: 0;
     bottom: 0;
-    width: 300px;
-    height: 260px;
+    width: min(420px, 100vw);
+    height: 360px;
     pointer-events: none;
-    z-index: 1;
+    z-index: 0;
     contain: strict;
-    background: radial-gradient(ellipse 80% 80% at 0% 100%, rgba(157, 92, 255, 0.20) 0%, rgba(56, 232, 255, 0.07) 42%, transparent 74%);
+    background: var(--op-orbit-image) left -300px bottom -360px / 720px 720px no-repeat;
+    opacity: 0.65;
 }
 
-/* Day: Warm Ivory Vellum Sunlit Glow (Pure CSS gradient, ZERO expensive SVG feTurbulence!) */
-body.op-studio-active.op-theme-day::before {
-    height: 320px;
-    background:
-        radial-gradient(ellipse 52% 85% at 68% 0%, rgba(217, 119, 87, 0.12) 0%, rgba(235, 198, 152, 0.08) 50%, transparent 82%);
-}
-
-body.op-studio-active.op-theme-day::after {
-    width: 340px;
-    height: 260px;
-    background: radial-gradient(ellipse 80% 80% at 0% 100%, rgba(201, 100, 66, 0.07) 0%, transparent 72%);
+@media (max-width: 1000px) {
+    body.op-studio-active::before {
+        width: min(280px, 100vw);
+        height: 380px;
+        background-size: 620px 620px;
+        background-position: right -340px top -240px;
+    }
+    body.op-studio-active::after {
+        content: none;
+    }
 }
 
 /* Minimalist Scrollbars */
@@ -472,18 +466,17 @@ body.op-studio-active #op-rail-extras .op-rail-btn.op-active {
         border: none !important;
         border-right: 1px solid var(--op-hairline-mid) !important;
         border-radius: 0 !important;
-        background: var(--op-surface-strong) !important;
+        background: linear-gradient(180deg, var(--op-panel-wash), transparent 150px), var(--op-panel-bg) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         box-shadow: 16px 0 42px rgba(0, 0, 0, 0.42) !important;
         z-index: 3500 !important;
         contain: layout style;
-        transform: translateX(-22px);
+        transform: none;
         opacity: 0;
         transition:
-            transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
             opacity 180ms ease,
-            display 220ms allow-discrete !important;
+            display 180ms allow-discrete !important;
     }
 
     /* Extra-wide comfortable workspace for 2-column Extensions (酒馆助手等) & Rich Panels */
@@ -517,14 +510,13 @@ body.op-studio-active #AdvancedFormatting.drawer-content.openDrawer {
         flex-direction: column !important;
         height: 100dvh !important;
         overflow-y: auto !important;
-        transform: translateX(0);
+        transform: none;
         opacity: 1;
     }
 
     @starting-style {
 
         body.op-studio-active .drawer-content:not(#right-nav-panel).openDrawer {
-            transform: translateX(-24px);
             opacity: 0;
         }
     
@@ -2746,6 +2738,54 @@ body.op-studio-active.op-theme-day #op-gallery-backdrop {
 body.op-studio-active #op-gallery-backdrop.op-visible {
     opacity: 1;
     pointer-events: auto;
+}
+
+/* One-shot panel motion. Finish with transform:none so fixed-position plugin
+   dialogs retain the viewport as their containing block after the entrance. */
+@keyframes op-panel-enter {
+    from { opacity: 0; transform: translateX(-16px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes op-section-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+}
+
+body.op-studio-active .drawer-content:not(#right-nav-panel).openDrawer {
+    animation: op-panel-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    background: linear-gradient(180deg, var(--op-panel-wash), transparent 150px), var(--op-panel-bg) !important;
+}
+
+body.op-studio-active .drawer-content .inline-drawer-content {
+    animation: op-section-enter 160ms ease-out;
+}
+
+body.op-studio-active .drawer-content .inline-drawer-header {
+    border-bottom: 1px solid var(--op-hairline);
+    border-radius: 4px 4px 0 0;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+body.op-studio-active .drawer-content .inline-drawer-header:hover,
+body.op-studio-active .drawer-content .inline-drawer-header:focus-within {
+    background-color: var(--op-control-hover);
+    border-color: var(--op-control-border);
+    filter: none !important;
+}
+
+body.op-studio-active .drawer-content :is(h3, h4) {
+    color: var(--op-text-bright);
+    font-family: var(--op-font-ui);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+@media (max-width: 1000px) {
+    body.op-studio-active .drawer-content:not(#right-nav-panel).openDrawer {
+        animation-name: op-section-enter;
+        animation-duration: 180ms;
+    }
 }
 
 /* ==========================================================================
