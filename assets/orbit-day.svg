@@ -1,56 +1,99 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-360 -360 720 720" fill="none" stroke="#8d725c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-360 -360 720 720" fill="none" stroke="#886745">
   <defs>
-    <radialGradient id="mist">
-      <stop offset=".5" stop-color="#267275" stop-opacity=".01"/>
-      <stop offset=".72" stop-color="#267275" stop-opacity=".11"/>
-      <stop offset="1" stop-color="#267275" stop-opacity="0"/>
+    <radialGradient id="air">
+      <stop offset=".35" stop-color="#08797e" stop-opacity="0"/>
+      <stop offset=".71" stop-color="#08797e" stop-opacity=".115"/>
+      <stop offset="1" stop-color="#08797e" stop-opacity="0"/>
     </radialGradient>
-    <g id="mesh" stroke-width=".55">
-      <path d="M204.0 0.0L-128.4 158.5L165.0 119.9M201.5 31.9L-151.6 136.5L144.2 144.2M194.0 63.0L-171.1 111.1L119.9 165.0M181.8 92.6L-186.4 83.0L92.6 181.8M165.0 119.9L-197.0 52.8L63.0 194.0M144.2 144.2L-202.9 21.3L31.9 201.5M119.9 165.0L-203.7 -10.7L0.0 204.0M92.6 181.8L-199.5 -42.4L-31.9 201.5M63.0 194.0L-190.5 -73.1L-63.0 194.0M31.9 201.5L-176.7 -102.0L-92.6 181.8"/>
-      <circle cx="179" cy="-90" r="2.4"/><circle cx="99" cy="120" r="1.7"/>
-      <path d="M60 156h10m-5-5v10M-9 136h6m-3-3v6"/>
+    <linearGradient id="metal" x1="0%" x2="100%" y1="0%" y2="80%">
+      <stop stop-color="#08797e"/>
+      <stop offset=".36" stop-color="#6b4126"/>
+      <stop offset=".68" stop-color="#886745"/>
+      <stop offset="1" stop-color="#08797e"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop stop-color="#6b4126" stop-opacity=".86"/>
+      <stop offset=".23" stop-color="#da9c57" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#da9c57" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Six measured divisions per ten degrees. Each tick lies on a radius. -->
+    <path id="tick" d="M237 0h5"/>
+    <g id="division">
+      <path d="M237 0h13" stroke="#6b4126" stroke-width="1.4"/>
+      <use href="#tick" transform="rotate(1.6667)"/>
+      <use href="#tick" transform="rotate(3.3333)"/>
+      <path d="M237 0h9" transform="rotate(5)"/>
+      <use href="#tick" transform="rotate(6.6667)"/>
+      <use href="#tick" transform="rotate(8.3333)"/>
     </g>
-    <g id="rays">
-      <path stroke-width=".7" d="M273 0h71M273 3h55M273 5h24M273 6h40M273 9h16M273 12h37M273 15h21M273 18h6M273 23h14M272 29h5M272 32h3M272 36h6"/>
-      <path stroke="#714527" d="M287 1h29M323 1h9M300 4h21M284 8h20M308 8h3M280 19h10M290 27h3"/>
-      <path stroke="#267275" d="M315 6h25M298 11h11M276 14h17"/>
+    <g id="sector">
+      <use href="#division" transform="rotate(0)"/>
+      <use href="#division" transform="rotate(10)"/>
+      <use href="#division" transform="rotate(20)"/>
+      <path d="M229.941 5.218A230 230 0 0 1 201.744 110.451" stroke="url(#metal)" stroke-width="2"/>
+      <path d="M221.943 5.037A222 222 0 0 1 211.725 66.757M209.905 72.276A222 222 0 0 1 208.612 75.928M206.553 81.363A222 222 0 0 1 205.101 84.956" stroke-width="3" opacity=".56"/>
+      <path d="M217 0h14M255 0h17" stroke="#6b4126"/>
+      <path d="M258 -3.5L252 0l6 3.5z" stroke="none" fill="#08797e"/>
+      <circle cx="279" r="1.8" fill="#886745" stroke="none"/>
+      <path d="M210 0h-7m-4 0h-3" opacity=".72"/>
     </g>
-    <g id="band">
-      <path d="M219 0h32M219 3h32M219 5h32M219 7h32M219 10h32" opacity=".36"/>
-      <path d="M221 1h6m2 0h11m2 0h6M221 4h3m3 0h5m2 0h13M221 8h9m3 0h3m2 0h8" stroke="#714527" stroke-width="1.4" stroke-dasharray="2 1 1 1 3 2"/>
-      <path d="M221 15h26M221 18h18M221 21h22M221 24h5m3 0h13" stroke-dasharray="6 2 1 2"/>
-      <path d="M221 28h7m3 0h15M221 31h9m2 0h10" stroke="#267275"/>
-      <path d="M218 38h28m-28 3h28m-28 3h28m-28 3h28m-28 3h28" stroke-width="1.6" stroke-dasharray="1 3 2 2 1 3"/>
-      <path d="M216 57l30 8M211 73l29 10" stroke-width=".65"/>
-      <path d="M216 61l24 6m-25-2 20 6m-21-2 23 7" stroke-dasharray="3 2 8 4"/>
+    <g id="quadrant">
+      <use href="#sector" transform="rotate(0)"/>
+      <use href="#sector" transform="rotate(30)"/>
+      <use href="#sector" transform="rotate(60)"/>
+      <path d="M255.844 8.934A256 256 0 0 1 230.091 112.223M223.903 124.111A256 256 0 0 1 135.659 217.100M116.222 228.098A256 256 0 0 1 8.934 255.844" opacity=".57"/>
+      <path d="M262.840 9.179A263 263 0 0 1 252.812 72.493M250.128 81.271A263 263 0 0 1 248.671 85.624M245.532 94.251A263 263 0 0 1 243.849 98.522" stroke="#08797e" stroke-width="2"/>
+      <path d="M218.714 153.145A267 267 0 0 1 164.382 210.399M156.939 216.008A267 267 0 0 1 149.305 221.353" stroke-width="1.4" opacity=".62"/>
+      <path d="M202.807 90.296A222 222 0 0 1 196.014 104.223M27.055 220.345A222 222 0 0 1 7.748 221.865" stroke="#c24934" stroke-width="3"/>
+      <path d="M195.881 6.840A196 196 0 0 1 145.656 131.150M133.672 143.345A196 196 0 0 1 10.258 195.731" opacity=".63"/>
+      <path d="M179.785 54.966A188 188 0 0 1 137.494 128.216" stroke="#08797e" opacity=".75"/>
+      <path d="M297.592 15.596A298 298 0 0 1 179.341 237.993M125.940 270.080A298 298 0 0 1 10.400 297.818" opacity=".32"/>
+      <path d="M292 0h28m-12 -4v8" opacity=".84"/>
     </g>
-    <g id="quarter">
-      <use href="#mesh" opacity=".24"/>
-      <use href="#band" opacity=".6"/><use href="#band" transform="rotate(22)" opacity=".4"/>
-      <use href="#band" transform="rotate(49)" opacity=".52"/><use href="#band" transform="rotate(70)" opacity=".36"/>
-      <use href="#rays" opacity=".74"/><use href="#rays" transform="rotate(10) scale(1 .94)" opacity=".35"/>
-      <use href="#rays" transform="rotate(56)" opacity=".4"/>
-      <path stroke="#714527" d="M202 0h17m34 0h23m7 0h5M260 31h12M256 54l9 2"/>
-      <path fill="#b65743" stroke="none" d="M272 -4l7 4-7 4z"/>
-      <circle r="2.6" cx="210" cy="0" fill="#267275" stroke="none"/>
+    <g id="beacon">
+      <circle r="20" fill="url(#flare)" stroke="none"/>
+      <circle r="7" stroke="#08797e"/>
+      <path d="M0 -15L1.7 -1.7 13 0 1.7 1.7 0 15 -1.7 1.7 -13 0 -1.7 -1.7Z" fill="#6b4126" stroke="none"/>
+    </g>
+    <g id="satellite">
+      <circle r="5" stroke="#c24934" fill="#fbf6eb"/>
+      <circle r="2" fill="#c24934" stroke="none"/>
     </g>
   </defs>
-  <circle r="355" fill="url(#mist)" stroke="none"/>
-  <circle r="234" stroke="#f6efe6" stroke-width="49" opacity=".86"/>
-  <circle r="205" opacity=".55"/><circle r="211" stroke-width="4" stroke-dasharray=".8 2" opacity=".8"/>
-  <circle r="215" opacity=".55"/><circle r="254" opacity=".46"/>
-  <circle r="258" stroke="#714527" stroke-width="2" opacity=".68" stroke-dasharray="62 5 5 7 12 2 88 34"/>
-  <circle r="264" stroke-width="7" stroke-dasharray="1 2.45" opacity=".72"/>
-  <circle r="269" stroke="#267275" stroke-width="1.3" stroke-dasharray="60 9 3 8 9 13 88 115" opacity=".88"/>
-  <circle r="286" stroke-dasharray="1 7" opacity=".42"/>
-  <circle r="301" stroke-width=".55" stroke-dasharray="114 122 38 6 5 78" opacity=".5"/>
-  <circle r="250" stroke="#b65743" stroke-dasharray="9 2 3 52 1 90" stroke-width="2.6" opacity=".86"/>
-  <g transform="rotate(-8)">
-    <use href="#quarter" transform="rotate(0)"/>
-    <use href="#quarter" transform="rotate(90)"/>
-    <use href="#quarter" transform="rotate(180)"/>
-    <use href="#quarter" transform="rotate(270)"/>
+  <circle r="354" fill="url(#air)" stroke="none"/>
+  <circle r="235" stroke="#fbf6eb" stroke-width="39" opacity=".78"/>
+  <circle r="214" opacity=".64"/>
+  <circle r="252" opacity=".4"/>
+  <circle r="207" pathLength="360" stroke-dasharray=".32 1.68" stroke-width="3.5" opacity=".55"/>
+  <circle r="279" pathLength="360" stroke-dasharray=".16 2.84" stroke-linecap="round" opacity=".6"/>
+  <g transform="rotate(-12)">
+      <use href="#quadrant" transform="rotate(0)"/>
+      <use href="#quadrant" transform="rotate(90)"/>
+      <use href="#quadrant" transform="rotate(180)"/>
+      <use href="#quadrant" transform="rotate(270)"/>
   </g>
-  <path d="M-195 58L-84 -44 36 -182 154 87 -127 141 -177 -95" stroke="#b65743" opacity=".32" stroke-width=".7"/>
-  <g stroke="#267275" opacity=".78"><circle cx="-84" cy="-44" r="3"/><circle cx="-127" cy="141" r="2.5"/></g>
+
+  <!-- Swept orbits, broken rails and fixed reference marks. -->
+  <g stroke="url(#metal)">
+    <path d="M-129.387 253.937A285 285 0 0 1 -262.344 111.358M-266.070 102.135A285 285 0 0 1 -269.473 92.787M-258.298 -120.446A285 285 0 0 1 -14.916 -284.609M151.027 -241.694A285 285 0 0 1 246.817 142.500" stroke-width="1.6"/>
+    <path d="M-249.436 149.876A291 291 0 0 1 -290.291 -20.299M-289.406 -30.418A291 291 0 0 1 -288.168 -40.499M-286.579 -50.532A291 291 0 0 1 -285.654 -55.525" opacity=".62"/>
+    <path d="M-193.218 173.974A260 260 0 0 1 -252.277 62.900M-256.050 45.149A260 260 0 0 1 -258.062 31.686M-259.011 22.660A260 260 0 0 1 -259.644 13.607" stroke-width="2.6"/>
+    <path d="M-62.590 171.964A183 183 0 0 1 -165.854 77.339M-182.304 -15.950A183 183 0 0 1 -140.186 -117.630" opacity=".6"/>
+  </g>
+  <g opacity=".45">
+    <circle r="161" pathLength="360" stroke-dasharray=".44 3.56"/>
+    <ellipse rx="211" ry="95" transform="rotate(-27)"/>
+    <ellipse rx="211" ry="104" transform="rotate(-27)" opacity=".55"/>
+    <ellipse rx="171" ry="206" transform="rotate(39)"/>
+    <path d="M-172 0H-79M0 -171V-83M-155 -4v8M-132 -2v4M-109 -2v4"/>
+  </g>
+  <path d="M-243.016 211.251A322 322 0 0 1 -320.236 33.658M-320.775 -28.064A322 322 0 0 1 -296.403 -125.815" opacity=".38"/>
+  <path d="M-293.473 51.747A298 298 0 0 1 -297.818 -10.400M-297.274 -20.787A298 298 0 0 1 -296.866 -25.972" stroke="#c24934" stroke-width="1.6"/>
+  <use href="#satellite" transform="rotate(182) translate(298 0)"/>
+  <use href="#satellite" transform="rotate(138) translate(183 0)"/>
+  <use href="#beacon" transform="translate(-212.980 149.130)"/>
+  <use href="#beacon" transform="translate(-173.058 -92.016) scale(.72)"/>
+  <use href="#beacon" transform="translate(239.021 -155.222) scale(.78)"/>
+  <use href="#satellite" transform="rotate(80) translate(196 0)"/>
 </svg>

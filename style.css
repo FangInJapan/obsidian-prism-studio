@@ -255,14 +255,16 @@ body.op-studio-active.op-theme-day #bg_custom {
     filter: sepia(0.35) brightness(1.15) saturate(0.45);
 }
 
-/* A cropped, local instrument dial. Only the inner image moves, briefly.
-   Keep the reading surface opaque and the graphic below all controls. */
+/* Keep the dial centred on its own axis beyond the right edge. The crop
+   allows for the widest pulse, so no straight clipping edge crosses a ring. */
 body.op-studio-active #op-orbit {
+    --op-dial-x: clamp(112px, calc(410px - 15vw), 204px);
+    --op-dial-y: clamp(112px, 20dvh, 248px);
     position: fixed;
     right: 0;
-    top: 4vh;
-    width: min(320px, 100vw);
-    height: min(720px, 96dvh);
+    top: 0;
+    width: calc(440px - var(--op-dial-x));
+    height: min(100dvh, calc(var(--op-dial-y) + 440px));
     overflow: hidden;
     contain: strict;
     pointer-events: none;
@@ -273,9 +275,10 @@ body.op-studio-active #op-orbit > span {
     position: absolute;
     width: 720px;
     height: 720px;
-    right: clamp(-565px, calc(16vw - 750px), -422px);
-    top: 0;
+    right: calc(-360px - var(--op-dial-x));
+    top: calc(var(--op-dial-y) - 360px);
     background: var(--op-orbit-image) center / contain no-repeat;
+    opacity: .82;
 }
 
 @media (min-width: 1001px) {
@@ -290,22 +293,21 @@ body.op-studio-active #op-orbit > span {
         z-index: 0;
         contain: strict;
         background: var(--op-orbit-image) left -252px bottom -220px / 540px 540px no-repeat;
-        opacity: 0.44;
+        opacity: .38;
     }
 }
 
 @media (max-width: 1000px) {
     body.op-studio-active #op-orbit {
-        width: 150px;
-        height: 280px;
-        top: 0;
+        width: 140px;
+        height: 260px;
     }
     body.op-studio-active #op-orbit > span {
         width: 400px;
         height: 400px;
-        top: -120px;
-        right: -255px;
-        opacity: 0.42;
+        top: -146px;
+        right: -276px;
+        opacity: .42;
     }
 }
 
@@ -2720,17 +2722,17 @@ body.op-studio-active #op-gallery-backdrop.op-visible {
     to { opacity: 1; transform: none; }
 }
 
-/* Different docking directions. --op-turn also indexes the dial on entry. */
+/* Keep panel entrances independent of the longer background movement. */
 @media (min-width: 1001px) {
-    body.op-studio-active #left-nav-panel      { --op-from: translateX(-24px); --op-time: 210ms; --op-turn: 12; }
-    body.op-studio-active #rm_api_block        { --op-from: translateY(-16px); --op-time: 185ms; --op-turn: -16; }
-    body.op-studio-active #AdvancedFormatting { --op-from: translate(-12px, 10px); --op-time: 200ms; --op-turn: 20; }
-    body.op-studio-active #WorldInfo           { --op-from: perspective(1400px) rotateY(4deg); --op-time: 270ms; --op-turn: -24; transform-origin: left center; }
-    body.op-studio-active #user-settings-block { --op-from: translate(-14px, -12px); --op-time: 195ms; --op-turn: 15; }
-    body.op-studio-active #Backgrounds         { --op-from: scale(1.025); --op-time: 260ms; --op-turn: -20; }
-    body.op-studio-active #rm_extensions_block { --op-from: translateY(20px); --op-time: 225ms; --op-turn: 18; }
-    body.op-studio-active #PersonaManagement  { --op-from: translateX(16px) scale(.992); --op-time: 235ms; --op-turn: -14; }
-    body.op-studio-active #right-nav-panel     { --op-from: scale(.975); --op-time: 245ms; --op-turn: 25; }
+    body.op-studio-active #left-nav-panel      { --op-from: translateX(-24px); --op-time: 210ms; }
+    body.op-studio-active #rm_api_block        { --op-from: translateY(-16px); --op-time: 185ms; }
+    body.op-studio-active #AdvancedFormatting { --op-from: translate(-12px, 10px); --op-time: 200ms; }
+    body.op-studio-active #WorldInfo           { --op-from: perspective(1400px) rotateY(4deg); --op-time: 270ms; transform-origin: left center; }
+    body.op-studio-active #user-settings-block { --op-from: translate(-14px, -12px); --op-time: 195ms; }
+    body.op-studio-active #Backgrounds         { --op-from: scale(1.025); --op-time: 260ms; }
+    body.op-studio-active #rm_extensions_block { --op-from: translateY(20px); --op-time: 225ms; }
+    body.op-studio-active #PersonaManagement  { --op-from: translateX(16px) scale(.992); --op-time: 235ms; }
+    body.op-studio-active #right-nav-panel     { --op-from: scale(.975); --op-time: 245ms; }
 
     body.op-studio-active .drawer-content.openDrawer {
         animation: op-panel-enter var(--op-time, 210ms) cubic-bezier(.2,.72,.2,1);

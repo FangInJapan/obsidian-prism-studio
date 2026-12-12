@@ -909,8 +909,20 @@ function applySnowMode(enabled, persist = true) {
     syncSnowLoop();
 }
 
-// Respond to a real drawer entrance (including keyboard activation) without
-// observing the whole rail or running a clock while the user reads.
+// Finite gestures. Keep the final pose while the drawer is open, without an
+// idle animation. All coordinates are relative to the centre of the SVG.
+const ORBIT_POSES = new Map([
+    ['left-nav-panel',      { angle: 32,  scale: 1.02, duration: 880 }],
+    ['rm_api_block',        { angle: -46, scale: .97,  duration: 1080 }],
+    ['AdvancedFormatting',  { angle: 12,  scale: 1.11, duration: 900, peak: 1.15 }],
+    ['WorldInfo',           { angle: -24, scale: 1.09, duration: 2600, breathe: .055 }],
+    ['user-settings-block', { angle: 6,   scale: 1.03, duration: 3000, breathe: .045 }],
+    ['Backgrounds',         { angle: -10, scale: 1.16, duration: 1350, peak: 1.19 }],
+    ['rm_extensions_block', { angle: 54,  scale: 1.06, duration: 1160 }],
+    ['PersonaManagement',   { angle: -16, scale: .99,  duration: 2400, breathe: .08 }],
+    ['right-nav-panel',     { angle: 26,  scale: 1.13, duration: 1040, peak: 1.18 }],
+]);
+
 function mountOrbit(brand) {
     const orbit = document.createElement('div');
     orbit.id = 'op-orbit';
@@ -920,26 +932,83 @@ function mountOrbit(brand) {
     document.body.append(orbit);
     const rotor = brand.querySelector('g');
     const desktop = window.matchMedia('(min-width: 1001px)');
-    let animations = [];
-    function stop() {
-        for (const animation of animations) animation.cancel();
-        animations = [];
-    }
-    function turn(angle) {
-        stop();
-        if (document.hidden || !desktop.matches || prefersReducedMotion() || !dial.animate) return;
-        const rotate = (element, degrees, duration) => element.animate(
-            [{ transform: `rotate(${degrees}deg)` }, { transform: 'rotate(0deg)' }],
-            { duration, easing: 'cubic-bezier(.18,.72,.2,1)' }
-        );
-        animations = [rotate(rotor, angle * 4, 520), rotate(dial, angle, 1050)];
-    }
-    listen(document, 'animationstart', (event) => {
-        if (event.animationName !== 'op-panel-enter' || !event.target.matches?.('.drawer-content.openDrawer')) return;
-        turn(Number(getComputedStyle(event.target).getPropertyValue('--op-turn')) || 12);
+    const opened = new Set();
+    const currentPanel = () => Array.from(opened).at(-1);
+    const canMove = () => desktop.matches && !document.hidden && !prefersReducedMotion() && dial.animate;
+    const pose = (angle, scale, opacity) => ({
+        transform: `rotate(${angle}deg) scale(${scale})`, opacity,
     });
+    const rest = pose(0, 1, .82);
+    const ease = 'cubic-bezier(.22,.68,.22,1)';
+    let dialAnimation;
+    let logoAnimation;
+
+    function reset() {
+        dialAnimation?.cancel();
+        logoAnimation?.cancel();
+        dial.style.removeProperty('transform');
+        dial.style.removeProperty('opacity');
+        rotor.style.removeProperty('transform');
+    }
+
+    function move(panel, initial = false) {
+        if (!canMove()) return reset();
+        const profile = ORBIT_POSES.get(panel);
+        const { angle = 0, scale = 1, duration = 960, peak, breathe } = profile || {};
+        // Sample before cancellation so a switch or close during a pulse starts
+        // at the visible position. No JS runs on individual animation frames.
+        const style = dialAnimation?.playState === 'running' ? getComputedStyle(dial) : dial.style;
+        const from = initial ? pose(-15, .97, .52) : {
+            transform: style.transform || rest.transform,
+            opacity: style.opacity || rest.opacity,
+        };
+        const logoStyle = logoAnimation?.playState === 'running' ? getComputedStyle(rotor) : rotor.style;
+        const logoFrom = initial ? 'rotate(-60deg)' : logoStyle.transform || 'rotate(0deg)';
+        const target = profile ? pose(angle, scale, .94) : rest;
+        const logoTo = `rotate(${angle * 2}deg)`;
+        const frames = [{ ...from, easing: ease }];
+        if (breathe) {
+            frames.push(
+                { ...pose(angle, scale + breathe, 1), offset: .33, easing: 'ease-in-out' },
+                { ...pose(angle, scale - breathe * .45, .72), offset: .69, easing: 'ease-in-out' }
+            );
+        } else if (peak) {
+            frames.push({ ...pose(angle, peak, 1), offset: .62, easing: 'ease-in-out' });
+        }
+        frames.push(target);
+        reset();
+        if (profile) {
+            Object.assign(dial.style, target);
+            rotor.style.transform = logoTo;
+        }
+        dialAnimation = dial.animate(frames, duration);
+        logoAnimation = rotor.animate([{ transform: logoFrom }, { transform: logoTo }], {
+            duration: profile ? 520 : 700, easing: ease,
+        });
+    }
+
+    // Observe the nine drawer roots only. Pinned drawers can stay open behind
+    // another one, so return to the most recently opened remaining drawer.
+    const panels = new MutationObserver((records) => {
+        const previous = currentPanel();
+        for (const { target } of records) {
+            if (target.classList.contains('openDrawer')) opened.add(target.id);
+            else opened.delete(target.id);
+        }
+        const next = currentPanel();
+        if (next !== previous) move(next);
+    });
+    for (const id of ORBIT_POSES.keys()) {
+        const panel = document.getElementById(id);
+        if (!panel) continue;
+        if (panel.classList.contains('openDrawer')) opened.add(id);
+        panels.observe(panel, { attributeFilter: ['class'] });
+    }
+    state.observers.push(panels);
+
     function syncMotion() {
-        if (document.hidden || !desktop.matches || prefersReducedMotion()) stop();
+        if (!canMove()) reset();
+        else if (opened.size) move(currentPanel());
         syncSnowLoop();
     }
     listen(document, 'visibilitychange', syncMotion);
@@ -954,8 +1023,8 @@ function mountOrbit(brand) {
     });
     observer.observe(document.body, { attributeFilter: ['class'] });
     state.observers.push(observer);
-    addCleanup(stop);
-    turn(22);
+    addCleanup(reset);
+    move(currentPanel(), true);
 }
 
 function mountRailExtras() {
