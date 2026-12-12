@@ -18,9 +18,22 @@ const STORAGE_PORTRAIT_COLLAPSED = 'obsidian_prism_studio_portrait_collapsed';
 const USER_MESSAGE_TOGGLE = ':scope > .mes_block > .ch_name > .op-message-toggle';
 
 const MAX_CONCURRENT_PROBES = 3;
+const MAX_HD_ENTRIES = 256;
 const SNOW_FRAME_MS = 50; // ~20fps featherweight drift cadence
 
+const motionPreference = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+
 const ICONS = {
+    orbit: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" role="img" aria-label="Obsidian Prism Studio">
+        <circle cx="24" cy="24" r="21" stroke-dasharray="1 2" stroke-width="2" opacity=".7"/>
+        <g>
+            <circle cx="24" cy="24" r="17.5" stroke-width="2.6" stroke-dasharray="32 4 5 5 43 6 12 3"/>
+            <circle cx="24" cy="24" r="13.5" stroke="var(--op-orbit-ink)" stroke-width="1.8" stroke-dasharray="46 4 9 3 6 17"/>
+            <path d="M24 1v8M39 24h8M24 39v8M1 24h8" stroke="var(--op-orbit-ink)" stroke-width="2"/>
+            <path d="M34 8l6 1-1 6z" fill="var(--op-orbit-marker)" stroke="none"/>
+        </g>
+        <path d="M24 17l1.5 5.5L31 24l-5.5 1.5L24 31l-1.5-5.5L17 24l5.5-1.5z" fill="currentColor" stroke="none"/>
+    </svg>`,
     sun: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
     moon: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
     snow: `<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>`,
@@ -38,14 +51,20 @@ const state = {
     observers: [],
     cleanups: [],
     imageObserver: null,
+    originalImages: new WeakMap(),
+    excerpts: new WeakMap(),
     contrastObserver: null,
     contrastScanned: new WeakSet(),
     contrastStyles: new WeakMap(),
     userMessageId: 0,
     snowResizeObserver: null,
+    probes: new Map(),
     probeQueue: [],
     activeProbes: 0,
     rafId: 0,
+    snowTimer: 0,
+    dirtyMessages: new Set(),
+    fullContrastScan: false,
     snowParticles: [],
     sparkParticles: [],
     snowDims: { w: 0, h: 0, dpr: 1 },
@@ -148,17 +167,8 @@ function extractAvatarInfo(img) {
 function buildHdCandidates(type, file) {
     const encoded = encodeURIComponent(file);
     const baseFolder = type === 'persona' ? 'User%20Avatars' : 'characters';
-    const candidates = [];
-    try {
-        candidates.push(new URL(`${baseFolder}/${encoded}`, document.baseURI).href);
-    } catch {
-        // Ignore
-    }
-    candidates.push(`/${baseFolder}/${encoded}`);
-    if (encoded !== file) {
-        candidates.push(`${baseFolder}/${file}`);
-    }
-    return [...new Set(candidates)];
+    const path = `${baseFolder}/${encoded}`;
+    return [...new Set([new URL(path, document.baseURI).href, new URL('/' + path, document.baseURI).href])];
 }
 
 function applyCardOrientation(img, nw, nh) {
@@ -195,97 +205,74 @@ function applyResolvedHd(img, entry) {
     }
 }
 
-function runSingleProbe(task, idx = 0) {
-    const { img, cacheKey, candidates } = task;
-    if (!img.isConnected || idx >= candidates.length) {
-        if (idx >= candidates.length) {
-            hdUrlCache.set(cacheKey, null);
-            applyResolvedHd(img, null);
-        } else {
-            delete img.dataset.opHd;
-        }
-        state.activeProbes = Math.max(0, state.activeProbes - 1);
-        drainProbeQueue();
-        return;
+// One in-flight lookup per avatar, regardless of the number of matching messages.
+function finishProbe(task, entry) {
+    if (state.probes.get(task.key) !== task) return;
+    state.probes.delete(task.key);
+    state.activeProbes--;
+    if (hdUrlCache.size >= MAX_HD_ENTRIES) hdUrlCache.delete(hdUrlCache.keys().next().value);
+    hdUrlCache.set(task.key, entry);
+    for (const [img, src] of task.targets) {
+        if (img.dataset.opThumb !== src) continue;
+        delete img.dataset.opHd;
+        if (img.isConnected && img.getAttribute('src') === src) applyResolvedHd(img, entry);
     }
+    drainProbeQueue();
+}
 
-    const url = candidates[idx];
+function runSingleProbe(task, idx = 0) {
+    if (state.probes.get(task.key) !== task) return;
+    const url = task.candidates[idx];
+    if (!url) return finishProbe(task, null);
     const probe = new Image();
+    task.probe = probe;
     probe.decoding = 'async';
-    probe.onload = () => {
-        const entry = { url, nw: probe.naturalWidth || 0, nh: probe.naturalHeight || 0 };
-        hdUrlCache.set(cacheKey, entry);
-        applyResolvedHd(img, entry);
-        state.activeProbes = Math.max(0, state.activeProbes - 1);
-        drainProbeQueue();
-    };
-    probe.onerror = () => {
-        runSingleProbe(task, idx + 1);
-    };
+    probe.onload = () => finishProbe(task, { url, nw: probe.naturalWidth, nh: probe.naturalHeight });
+    probe.onerror = () => runSingleProbe(task, idx + 1);
     probe.src = url;
 }
 
 function drainProbeQueue() {
-    while (state.activeProbes < MAX_CONCURRENT_PROBES && state.probeQueue.length > 0) {
+    while (state.activeProbes < MAX_CONCURRENT_PROBES && state.probeQueue.length) {
         const task = state.probeQueue.shift();
-        if (!task || !task.img.isConnected) continue;
-
-        // Re-check cache in case an earlier concurrent probe resolved the same character
-        if (hdUrlCache.has(task.cacheKey)) {
-            applyResolvedHd(task.img, hdUrlCache.get(task.cacheKey));
+        for (const [img, src] of task.targets) {
+            if (img.isConnected && img.getAttribute('src') === src) continue;
+            task.targets.delete(img);
+            if (img.dataset.opThumb === src) delete img.dataset.opHd;
+        }
+        if (!task.targets.size) {
+            state.probes.delete(task.key);
             continue;
         }
-
-        task.img.dataset.opHd = 'pending';
         state.activeProbes++;
-        runSingleProbe(task, 0);
+        runSingleProbe(task);
     }
 }
 
-function enqueueHdProbe(img) {
-    if (!(img instanceof HTMLImageElement) || !img.isConnected) return;
-    const rawSrc = img.getAttribute('src') || '';
-    if (img.dataset.opHd === 'done' && !/(?:^|\/)thumbnail\?/i.test(rawSrc)) {
-        if (!img.dataset.opRes && img.complete && img.naturalWidth) {
-            applyCardOrientation(img, img.naturalWidth, img.naturalHeight);
+function cancelHdProbes() {
+    for (const task of state.probes.values()) {
+        if (task.probe) {
+            task.probe.onload = task.probe.onerror = null;
+            task.probe.removeAttribute('src');
         }
-        return;
+        for (const img of task.targets.keys()) delete img.dataset.opHd;
     }
-    if (img.dataset.opHd === 'queued' || img.dataset.opHd === 'pending' || img.dataset.opHd === 'fallback') return;
-
-    const info = extractAvatarInfo(img);
-    if (!info) {
-        if (img.complete && img.naturalWidth) applyCardOrientation(img, img.naturalWidth, img.naturalHeight);
-        return;
-    }
-
-    const cacheKey = `${info.type}:${info.file}`;
-    img.decoding = 'async';
-
-    if (hdUrlCache.has(cacheKey)) {
-        applyResolvedHd(img, hdUrlCache.get(cacheKey));
-        return;
-    }
-
-    const candidates = buildHdCandidates(info.type, info.file);
-    if (candidates.length === 0) return;
-
-    img.dataset.opThumb = rawSrc;
-    img.dataset.opHd = 'queued';
-    state.probeQueue.push({ img, cacheKey, candidates });
-    drainProbeQueue();
+    state.probes.clear();
+    state.probeQueue.length = 0;
+    state.activeProbes = 0;
 }
 
 function ensureImageObserver() {
     if (state.imageObserver || typeof IntersectionObserver === 'undefined') return state.imageObserver;
     state.imageObserver = new IntersectionObserver(
-        (entries) => {
+        (entries, observer) => {
+            if (observer !== state.imageObserver || !state.initialized) return;
             for (let i = 0; i < entries.length; i++) {
                 const entry = entries[i];
                 if (!entry.isIntersecting) continue;
                 const img = entry.target;
-                state.imageObserver.unobserve(img);
-                enqueueHdProbe(img);
+                observer.unobserve(img);
+                observeOrUpgradeImage(img, true);
             }
         },
         { rootMargin: '180px 0px', threshold: 0.01 }
@@ -296,36 +283,67 @@ function ensureImageObserver() {
 function observeOrUpgradeImage(img, eager = false) {
     if (!(img instanceof HTMLImageElement) || !img.isConnected) return;
     const rawSrc = img.getAttribute('src') || '';
-    if (img.dataset.opHd === 'done' && !/(?:^|\/)thumbnail\?/i.test(rawSrc)) {
-        if (!img.dataset.opRes && img.complete && img.naturalWidth) {
-            applyCardOrientation(img, img.naturalWidth, img.naturalHeight);
-        }
+    if (img.dataset.opHd === 'done' && rawSrc === (img.dataset.opHdUrl || img.dataset.opThumb)) return;
+    if (['queued', 'fallback'].includes(img.dataset.opHd) && rawSrc === img.dataset.opThumb) return;
+    delete img.dataset.opHdUrl;
+    if (!state.originalImages.has(img)) {
+        state.originalImages.set(img, { loading: img.getAttribute('loading'), decoding: img.getAttribute('decoding') });
+        img.dataset.opImage = '';
+    }
+
+    const info = extractAvatarInfo(img);
+    if (!info) {
+        if (img.complete) applyCardOrientation(img, img.naturalWidth, img.naturalHeight);
         return;
     }
-    if (img.dataset.opHd === 'queued' || img.dataset.opHd === 'pending' || img.dataset.opHd === 'fallback') return;
-
     img.decoding = 'async';
     if (!eager) img.loading = 'lazy';
-
-    // Instant zero-cost cache hit skips IntersectionObserver completely
-    const info = extractAvatarInfo(img);
-    if (info) {
-        const cacheKey = `${info.type}:${info.file}`;
-        if (hdUrlCache.has(cacheKey)) {
-            applyResolvedHd(img, hdUrlCache.get(cacheKey));
-            return;
-        }
+    const key = `${info.type}:${info.file}`;
+    if (hdUrlCache.has(key)) {
+        state.imageObserver?.unobserve(img);
+        img.dataset.opThumb = rawSrc;
+        applyResolvedHd(img, hdUrlCache.get(key));
+        return;
     }
-
-    const io = !eager ? ensureImageObserver() : null;
+    const io = !eager && ensureImageObserver();
     if (io) {
-        if (img.dataset.opObserved !== '1') {
-            img.dataset.opObserved = '1';
-            io.observe(img);
-        }
-    } else {
-        enqueueHdProbe(img);
+        io.observe(img);
+        return;
     }
+
+    img.dataset.opThumb = rawSrc;
+    img.dataset.opHd = 'queued';
+    const existing = state.probes.get(key);
+    if (existing) {
+        existing.targets.set(img, rawSrc);
+        return;
+    }
+    const task = { key, candidates: buildHdCandidates(info.type, info.file), targets: new Map([[img, rawSrc]]) };
+    state.probes.set(key, task);
+    state.probeQueue.push(task);
+    drainProbeQueue();
+}
+
+function restoreImages() {
+    for (const img of document.querySelectorAll('img[data-op-image]')) {
+        const attrs = state.originalImages.get(img);
+        if (!attrs) continue;
+        if (img.dataset.opHdUrl && img.getAttribute('src') === img.dataset.opHdUrl) {
+            if (img.dataset.opThumb) img.setAttribute('src', img.dataset.opThumb);
+            else img.removeAttribute('src');
+        }
+        for (const [name, value] of Object.entries(attrs)) {
+            if (value === null) img.removeAttribute(name);
+            else img.setAttribute(name, value);
+        }
+        for (const key of ['opImage', 'opThumb', 'opHd', 'opHdUrl', 'opRes']) delete img.dataset[key];
+        const card = img.closest('.recentChat, .character_select');
+        if (card) {
+            delete card.dataset.opOrient;
+            delete card.dataset.opLowres;
+        }
+    }
+    state.originalImages = new WeakMap();
 }
 
 function upgradeHdImagesInScope(root = document, eager = false) {
@@ -359,6 +377,7 @@ function enhanceWelcomePanel() {
     // Unhide all rendered recent chats (infinite scrollable bento)
     const hiddenCards = panel.querySelectorAll('.recentChat.hidden');
     for (let i = 0; i < hiddenCards.length; i++) {
+        hiddenCards[i].dataset.opRevealed = '';
         hiddenCards[i].classList.remove('hidden');
     }
 
@@ -366,13 +385,13 @@ function enhanceWelcomePanel() {
     const msgs = panel.querySelectorAll('.recentChat .chatMessage');
     for (let i = 0; i < msgs.length; i++) {
         const node = msgs[i];
-        if (node.dataset.opCleaned === '1') continue;
         const original = node.textContent || '';
+        if (state.excerpts.get(node)?.cleaned === original) continue;
         const cleaned = cleanExcerptText(original);
         if (cleaned && cleaned !== original) {
+            state.excerpts.set(node, { children: [...node.childNodes], cleaned });
             node.textContent = cleaned;
         }
-        node.dataset.opCleaned = '1';
     }
 
     // Lazy-upgrade cover thumbnails (top hero cards eager via viewport IO)
@@ -393,7 +412,8 @@ function enhanceWelcomePanel() {
                 for (let i = 0; i < localStorage.length; i++) {
                     const key = localStorage.key(i);
                     if (key && key.endsWith('recentChatsSettings')) {
-                        localStorage.setItem(key, JSON.stringify({ maxDisplayed: 200, collapsedDisplayed: 200 }));
+                        const settings = JSON.parse(localStorage.getItem(key) || '{}');
+                        localStorage.setItem(key, JSON.stringify({ ...settings, maxDisplayed: 200, collapsedDisplayed: 200 }));
                         updated = true;
                     }
                 }
@@ -472,8 +492,10 @@ function resolveActiveCharacterInfo() {
     }
 
     // Fallback for group chats or standalone preview DOM
-    const botMessages = document.querySelectorAll('#chat .mes[is_user="false"]:not([is_system="true"])');
-    const lastBot = botMessages[botMessages.length - 1];
+    let lastBot = document.getElementById('chat')?.lastElementChild;
+    while (lastBot && !lastBot.matches('.mes[is_user="false"]:not([is_system="true"])')) {
+        lastBot = lastBot.previousElementSibling;
+    }
     if (!lastBot) return null;
     const img = lastBot.querySelector('.avatar img');
     const name = lastBot.getAttribute('ch_name') || lastBot.querySelector('.name_text')?.textContent?.trim();
@@ -524,7 +546,8 @@ function syncAutoPortrait() {
     if (state.currentPortraitSrc !== info.hdSrc) {
         state.currentPortraitSrc = info.hdSrc;
         imgEl.onerror = () => {
-            if (info.fallbackSrc && imgEl.src !== info.fallbackSrc) {
+            imgEl.onerror = null;
+            if (info.fallbackSrc && imgEl.getAttribute('src') !== info.fallbackSrc) {
                 imgEl.src = info.fallbackSrc;
             }
         };
@@ -556,6 +579,7 @@ function applyThemeMode(isDay) {
     if (btn) {
         btn.innerHTML = state.dayMode ? ICONS.moon : ICONS.sun;
         btn.title = state.dayMode ? '切换夜间模式 · Obsidian Prism (黑曜石棱镜)' : '切换日间模式 · Ivory Vellum (象牙暖笺)';
+        btn.setAttribute('aria-label', btn.title);
         btn.classList.toggle('op-active', state.dayMode);
     }
     resetMessageContrast();
@@ -777,7 +801,12 @@ function scanMessageContrast(mes) {
 }
 
 function resetMessageContrast() {
+    clearTimeout(state.contrastTimer);
+    state.contrastTimer = 0;
+    state.dirtyMessages.clear();
+    state.fullContrastScan = false;
     state.contrastObserver?.disconnect();
+    state.contrastObserver = null;
     const chat = document.getElementById('chat');
     if (chat) clearTextContrast(chat);
     state.contrastScanned = new WeakSet();
@@ -799,7 +828,7 @@ function observeMessageContrast(mes, chat) {
     if (state.contrastObserver?.root !== chat) {
         state.contrastObserver?.disconnect();
         state.contrastObserver = new IntersectionObserver((entries, observer) => {
-            if (!state.initialized) return;
+            if (!state.initialized || observer !== state.contrastObserver) return;
             for (const entry of entries) {
                 if (!entry.isIntersecting) continue;
                 observer.unobserve(entry.target);
@@ -811,14 +840,25 @@ function observeMessageContrast(mes, chat) {
 }
 
 function scheduleContrastScan(mes) {
-    if (mes) state.contrastScanned.delete(mes);
-    if ((mes && deferMessageContrast(mes)) || state.contrastTimer) return;
+    if (mes) {
+        state.contrastScanned.delete(mes);
+        if (deferMessageContrast(mes)) return;
+        if (!state.fullContrastScan) state.dirtyMessages.add(mes);
+    } else {
+        state.fullContrastScan = true;
+    }
+    if (state.contrastTimer) return;
     state.contrastTimer = setTimeout(() => {
         state.contrastTimer = 0;
-        if (!state.initialized) return;
         const chat = document.getElementById('chat');
-        if (!chat) return;
-        for (const message of chat.querySelectorAll('.mes')) observeMessageContrast(message, chat);
+        if (state.initialized && chat) {
+            const messages = state.fullContrastScan ? chat.querySelectorAll('.mes') : state.dirtyMessages;
+            for (const message of messages) {
+                if (chat.contains(message)) observeMessageContrast(message, chat);
+            }
+        }
+        state.fullContrastScan = false;
+        state.dirtyMessages.clear();
     }, 60);
 }
 
@@ -858,30 +898,75 @@ function syncUserMessageToggle(mes) {
 
 function applySnowMode(enabled, persist = true) {
     state.snowEnabled = Boolean(enabled);
-    document.body.classList.toggle('op-snow-off', !state.snowEnabled);
     if (persist) writePref(STORAGE_SNOW, state.snowEnabled ? '1' : '0');
     const btn = document.getElementById('op-toggle-snow');
     if (btn) {
         btn.classList.toggle('op-active', state.snowEnabled);
         btn.title = state.snowEnabled ? '关闭输入栏冬日微雪' : '开启输入栏冬日微雪';
+        btn.setAttribute('aria-pressed', String(state.snowEnabled));
+        btn.setAttribute('aria-label', '输入栏冬日微雪');
     }
-    if (state.snowEnabled) {
-        startSnowLoop();
-    } else {
-        stopSnowLoop();
+    syncSnowLoop();
+}
+
+// Respond to a real drawer entrance (including keyboard activation) without
+// observing the whole rail or running a clock while the user reads.
+function mountOrbit(brand) {
+    const orbit = document.createElement('div');
+    orbit.id = 'op-orbit';
+    orbit.setAttribute('aria-hidden', 'true');
+    const dial = document.createElement('span');
+    orbit.append(dial);
+    document.body.append(orbit);
+    const rotor = brand.querySelector('g');
+    const desktop = window.matchMedia('(min-width: 1001px)');
+    let animations = [];
+    function stop() {
+        for (const animation of animations) animation.cancel();
+        animations = [];
     }
+    function turn(angle) {
+        stop();
+        if (document.hidden || !desktop.matches || prefersReducedMotion() || !dial.animate) return;
+        const rotate = (element, degrees, duration) => element.animate(
+            [{ transform: `rotate(${degrees}deg)` }, { transform: 'rotate(0deg)' }],
+            { duration, easing: 'cubic-bezier(.18,.72,.2,1)' }
+        );
+        animations = [rotate(rotor, angle * 4, 520), rotate(dial, angle, 1050)];
+    }
+    listen(document, 'animationstart', (event) => {
+        if (event.animationName !== 'op-panel-enter' || !event.target.matches?.('.drawer-content.openDrawer')) return;
+        turn(Number(getComputedStyle(event.target).getPropertyValue('--op-turn')) || 12);
+    });
+    function syncMotion() {
+        if (document.hidden || !desktop.matches || prefersReducedMotion()) stop();
+        syncSnowLoop();
+    }
+    listen(document, 'visibilitychange', syncMotion);
+    listen(motionPreference, 'change', syncMotion);
+    listen(desktop, 'change', syncMotion);
+    let reduced = document.body.classList.contains('reduced-motion');
+    const observer = new MutationObserver(() => {
+        const next = document.body.classList.contains('reduced-motion');
+        if (reduced === next) return;
+        reduced = next;
+        syncMotion();
+    });
+    observer.observe(document.body, { attributeFilter: ['class'] });
+    state.observers.push(observer);
+    addCleanup(stop);
+    turn(22);
 }
 
 function mountRailExtras() {
     const rail = document.getElementById('top-settings-holder');
     if (!rail || document.getElementById('op-rail-extras')) return;
 
-    const brand = document.createElement('img');
+    const brand = document.createElement('span');
     brand.id = 'op-rail-brand';
-    brand.src = 'img/logo.svg';
-    brand.alt = 'SillyTavern';
-    brand.decoding = 'async';
+    brand.innerHTML = ICONS.orbit;
     rail.prepend(brand);
+    mountOrbit(brand);
 
     const dock = document.createElement('div');
     dock.id = 'op-rail-extras';
@@ -942,10 +1027,7 @@ function syncGalleryBackdrop() {
    ========================================================================== */
 
 function prefersReducedMotion() {
-    return (
-        document.body.classList.contains('reduced-motion') ||
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    );
+    return document.body.classList.contains('reduced-motion') || Boolean(motionPreference?.matches);
 }
 
 function syncSnowCanvasSize(canvas) {
@@ -977,7 +1059,6 @@ function ensureSnowCanvas() {
         canvas.id = 'op-snow-canvas';
         canvas.setAttribute('aria-hidden', 'true');
         sendForm.prepend(canvas);
-        document.body.classList.add('op-canvas-snow');
         syncSnowCanvasSize(canvas);
         if (typeof ResizeObserver !== 'undefined' && !state.snowResizeObserver) {
             state.snowResizeObserver = new ResizeObserver(() => syncSnowCanvasSize(canvas));
@@ -1027,44 +1108,53 @@ function triggerSendSparkle() {
 }
 
 function markScrollingActivity() {
+    if (!state.snowEnabled || prefersReducedMotion()) return;
+    if (!state.isScrolling) stopSnowLoop();
     state.isScrolling = true;
     if (state.scrollResumeTimer) clearTimeout(state.scrollResumeTimer);
     state.scrollResumeTimer = setTimeout(() => {
         state.scrollResumeTimer = 0;
         state.isScrolling = false;
+        syncSnowLoop();
     }, 220);
 }
 
 function stopSnowLoop() {
-    if (state.rafId) {
-        cancelAnimationFrame(state.rafId);
-        state.rafId = 0;
-    }
+    clearTimeout(state.snowTimer);
+    state.snowTimer = 0;
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = 0;
 }
 
-function startSnowLoop() {
+function releaseSnowCanvas() {
     stopSnowLoop();
-    if (!state.snowEnabled || prefersReducedMotion()) return;
+    state.snowResizeObserver?.disconnect();
+    state.snowResizeObserver = null;
+    document.getElementById('op-snow-canvas')?.remove();
+    state.snowParticles.length = 0;
+    state.sparkParticles.length = 0;
+    state.snowDims = { w: 0, h: 0, dpr: 1 };
+}
+
+function syncSnowLoop() {
+    if (!state.initialized || !state.snowEnabled || prefersReducedMotion()) {
+        if (state.snowDims.w) releaseSnowCanvas();
+        return;
+    }
+    if (document.hidden || state.isScrolling || state.isGenerating) return stopSnowLoop();
+    if (state.rafId || state.snowTimer) return;
     const canvas = ensureSnowCanvas();
-    if (!canvas) return;
-    const ctx2d = canvas.getContext('2d');
+    const ctx2d = canvas?.getContext('2d');
     if (!ctx2d) return;
 
-    if (!state.snowDims.w) syncSnowCanvasSize(canvas);
-
-    let lastTick = 0;
-    const frame = (ts) => {
-        if (!state.snowEnabled || prefersReducedMotion()) {
-            stopSnowLoop();
-            return;
-        }
-        state.rafId = requestAnimationFrame(frame);
-        // Pause during background tabs, active scrolling, or AI streaming; cap at ~20fps
-        if (document.hidden || state.isScrolling || state.isGenerating || ts - lastTick < SNOW_FRAME_MS) {
-            return;
-        }
-        lastTick = ts;
-
+    const frame = () => {
+        state.rafId = 0;
+        if (!canvas.isConnected) return releaseSnowCanvas();
+        // Avoid waking up on every display refresh, especially on 120/144 Hz screens.
+        state.snowTimer = setTimeout(() => {
+            state.snowTimer = 0;
+            state.rafId = requestAnimationFrame(frame);
+        }, SNOW_FRAME_MS);
         const { w, h, dpr } = state.snowDims;
         if (!w || !h) return;
 
@@ -1191,6 +1281,10 @@ function handleChatMutations(records) {
             const node = rec.removedNodes[j];
             if (!(node instanceof Element)) continue;
             if (node.classList.contains('mes')) {
+                const avatar = node.querySelector('.avatar img');
+                if (avatar) state.imageObserver?.unobserve(avatar);
+                state.dirtyMessages.delete(node);
+                state.contrastScanned.delete(node);
                 state.contrastObserver?.unobserve(node);
                 clearTextContrast(node);
             }
@@ -1243,7 +1337,7 @@ function initRuntime() {
             if (button) {
                 const expanded = button.getAttribute('aria-expanded') !== 'true';
                 setUserMessageExpanded(button, expanded);
-                if (expanded) scheduleContrastScan();
+                if (expanded) scheduleContrastScan(button.closest('.mes'));
                 else state.contrastObserver?.unobserve(button.closest('.mes'));
             } else if (target.closest?.('.mes_edit')) {
                 const toggle = target.closest('.mes')?.querySelector(USER_MESSAGE_TOGGLE);
@@ -1343,9 +1437,11 @@ function initRuntime() {
         bindEvent(et.MESSAGE_UPDATED, markMessageUpdated);
         bindEvent(et.GENERATION_STARTED, () => {
             state.isGenerating = true;
+            stopSnowLoop();
         });
         const finishGeneration = () => {
             state.isGenerating = false;
+            syncSnowLoop();
             scheduleContrastScan(document.querySelector('#chat .last_mes'));
         };
         bindEvent(et.GENERATION_ENDED, finishGeneration);
@@ -1379,12 +1475,12 @@ function initRuntime() {
     listen(textarea, 'keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) triggerSendSparkle();
     });
-
-    if (state.snowEnabled) startSnowLoop();
 }
 
 export function destroy() {
-    stopSnowLoop();
+    document.removeEventListener('DOMContentLoaded', initRuntime);
+    releaseSnowCanvas();
+    state.pendingFlags = { welcome: false, portrait: false, gallery: false, images: false };
     if (state.refreshTimer) {
         clearTimeout(state.refreshTimer);
         state.refreshTimer = 0;
@@ -1392,10 +1488,6 @@ export function destroy() {
     if (state.scrollResumeTimer) {
         clearTimeout(state.scrollResumeTimer);
         state.scrollResumeTimer = 0;
-    }
-    if (state.contrastTimer) {
-        clearTimeout(state.contrastTimer);
-        state.contrastTimer = 0;
     }
     if (state.imageObserver) {
         try {
@@ -1406,22 +1498,22 @@ export function destroy() {
         state.imageObserver = null;
     }
     resetMessageContrast();
-    state.contrastObserver = null;
     document.querySelectorAll('#chat .op-message-toggle').forEach((button) => button.remove());
     document.querySelectorAll('#chat [data-op-message-id]').forEach((el) => {
         if (el.id.startsWith('op-user-message-')) el.removeAttribute('id');
         el.removeAttribute('data-op-message-id');
     });
-    if (state.snowResizeObserver) {
-        try {
-            state.snowResizeObserver.disconnect();
-        } catch {
-            // Ignore
-        }
-        state.snowResizeObserver = null;
+    cancelHdProbes();
+    restoreImages();
+    for (const card of document.querySelectorAll('.recentChat[data-op-revealed]')) {
+        card.classList.add('hidden');
+        delete card.dataset.opRevealed;
     }
-    state.probeQueue.length = 0;
-    state.activeProbes = 0;
+    for (const node of document.querySelectorAll('.recentChat .chatMessage')) {
+        const saved = state.excerpts.get(node);
+        if (saved && saved.cleaned === node.textContent) node.replaceChildren(...saved.children);
+    }
+    state.excerpts = new WeakMap();
     state.isScrolling = false;
     state.isGenerating = false;
 
@@ -1439,14 +1531,13 @@ export function destroy() {
             // Ignore
         }
     }
-    ['op-auto-portrait', 'op-portrait-restore', 'op-rail-brand', 'op-rail-extras', 'op-snow-canvas', 'op-gallery-backdrop'].forEach(
-        (id) => document.getElementById(id)?.remove()
-    );
+    for (const id of [
+        'op-orbit', 'op-rail-brand', 'op-rail-extras', 'op-gallery-backdrop',
+        'op-unlock-infinite-chats', 'op-auto-portrait', 'op-portrait-restore',
+    ]) document.getElementById(id)?.remove();
     document.body.classList.remove(
         'op-studio-active',
         'op-theme-day',
-        'op-canvas-snow',
-        'op-snow-off',
         'op-is-lobby',
         'op-has-portrait'
     );
@@ -1474,7 +1565,7 @@ export function onClean() {
 // Auto-bootstrap cleanly on DOM ready for both ST 1.17+ and older hosts
 if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => initRuntime(), { once: true });
+        document.addEventListener('DOMContentLoaded', initRuntime, { once: true });
     } else {
         initRuntime();
     }
