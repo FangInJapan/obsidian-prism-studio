@@ -2251,7 +2251,7 @@ body.op-studio-active #rightSendForm > div {
     font-size: 16px !important;
     width: 34px !important;
     height: 34px !important;
-    display: flex;
+    /* SillyTavern controls button visibility, including #mes_stop. */
     align-items: center;
     justify-content: center;
     transition: color 180ms ease;
