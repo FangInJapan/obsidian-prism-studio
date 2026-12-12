@@ -1710,10 +1710,10 @@ body.op-studio-active.bubblechat #chat .mes {
     align-items: flex-start;
 }
 
-/* Skip off-screen layout/paint for older chat messages in long RP sessions! */
-body.op-studio-active #chat .mes:not(.last_mes) {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 180px;
+/* Moving .last_mes must not replace earlier replies with estimated heights. */
+body.op-studio-active #chat > .mes {
+    flex: 0 0 auto;
+    content-visibility: visible;
 }
 
 /* ---- 5A. AI / Bot Message (Open Editorial Prose + Warm Gold / Terracotta Rule) ---- */

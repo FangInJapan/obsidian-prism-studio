@@ -912,6 +912,71 @@ function syncUserMessageToggle(mes) {
     if (button.hidden) setUserMessageExpanded(button, true);
 }
 
+// MESSAGE_SENT precedes insertion. Only follow a new tail message when the
+// reader was already at the end, never an edit, history load or rewrite prompt.
+function watchSentMessage(chat, events, bindEvent) {
+    if (!chat || !events.MESSAGE_SENT || !events.USER_MESSAGE_RENDERED) return;
+    let pending = null;
+    let frame = null;
+    let timer = null;
+    function cancel() {
+        if (!pending) return;
+        pending = null;
+        if (frame !== null) cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        frame = timer = null;
+    }
+    function followsChat(ctx) {
+        return ctx?.powerUserSettings?.auto_scroll_chat_to_bottom !== false
+            && !ctx?.powerUserSettings?.waifuMode;
+    }
+    bindEvent(events.MESSAGE_SENT, id => {
+        cancel();
+        const ctx = getContextSafe();
+        const message = ctx?.chat?.[id];
+        if (!message?.is_user || message.is_system || message.extra?.auto_rewrite_temporary
+            || Number(id) !== ctx.chat.length - 1 || !followsChat(ctx)
+            || !chat.clientHeight || chat.scrollHeight - chat.clientHeight - chat.scrollTop > 48) return;
+        pending = { id: Number(id), message, chatId: ctx.getCurrentChatId?.() };
+        timer = setTimeout(cancel, 3000);
+    });
+    function align() {
+        frame = null;
+        const ctx = getContextSafe();
+        if (pending?.node?.parentElement !== chat || !chat.isConnected || !followsChat(ctx)
+            || ctx?.getCurrentChatId?.() !== pending.chatId
+            || ctx?.chat?.[pending.id] !== pending.message) return cancel();
+        if (chat.scrollHeight - chat.clientHeight - chat.scrollTop > 1) {
+            chat.scrollTo({ top: chat.scrollHeight, behavior: 'instant' });
+        }
+    }
+    function schedule() {
+        if (pending?.node && frame === null) frame = requestAnimationFrame(align);
+    }
+    function rendered(id, node) {
+        if (!pending || pending.id !== Number(id) || pending.node) return;
+        if (node?.parentElement !== chat || !node.matches('.last_mes[is_user="true"]')) return cancel();
+        pending.node = node;
+        schedule();
+        // Give late layout changes a short window, then leave streaming to ST.
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            if (frame === null) align();
+            cancel();
+        }, 650);
+    }
+    listen(chat, 'scroll', schedule, { passive: true });
+    for (const type of ['wheel', 'pointerdown', 'touchstart']) {
+        listen(chat, type, cancel, { capture: true, passive: true });
+    }
+    listen(document, 'keydown', event => {
+        if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) cancel();
+    }, true);
+    listen(window, 'pagehide', cancel);
+    addCleanup(cancel);
+    return { rendered, cancel };
+}
+
 function applySnowMode(enabled, persist = true) {
     state.snowEnabled = Boolean(enabled);
     if (persist) writePref(STORAGE_SNOW, state.snowEnabled ? '1' : '0');
@@ -1531,15 +1596,17 @@ function initRuntime() {
 
     // Bind ST official eventSource hooks when present
     const ctx = getContextSafe();
-    if (ctx?.eventSource && ctx?.event_types) {
-        const et = ctx.event_types;
+    const et = ctx?.eventTypes ?? ctx?.event_types;
+    if (ctx?.eventSource && et) {
         const bindEvent = (ev, fn) => {
             if (!ev) return;
             ctx.eventSource.on(ev, fn);
             addCleanup(() => ctx.eventSource.removeListener?.(ev, fn));
         };
 
+        const sentMessage = watchSentMessage(chatEl, et, bindEvent);
         bindEvent(et.CHAT_CHANGED, () => {
+            sentMessage?.cancel();
             state.currentPortraitSrc = '';
             scheduleRefresh({ welcome: true, portrait: true, gallery: false, images: true });
             scheduleContrastScan();
@@ -1566,8 +1633,12 @@ function initRuntime() {
                 syncUserMessageToggle(mes);
                 scheduleContrastScan(mes);
             }
+            return mes;
         }
-        bindEvent(et.USER_MESSAGE_RENDERED, markMessageUpdated);
+        bindEvent(et.USER_MESSAGE_RENDERED, id => {
+            const mes = markMessageUpdated(id);
+            sentMessage?.rendered(id, mes);
+        });
         bindEvent(et.MESSAGE_EDITED, markMessageUpdated);
         bindEvent(et.MESSAGE_SWIPED, markMessageUpdated);
         bindEvent(et.MESSAGE_UPDATED, markMessageUpdated);
