@@ -3,7 +3,7 @@
    Dual Aesthetic Architecture:
      1) Night Mode (Default) : Obsidian Prism — Obsidian Void × Orbital Dial
      2) Day Mode (.op-theme-day): Ivory Vellum — Warm Linen Paper × Terracotta Ink
-   Self-contained | Offline-safe | Native ST DOM | Responsive & A11y Compliant
+   Self-contained | Offline-safe | Native ST DOM | Desktop Layout
    ========================================================================== */
 
 body.op-studio-active {
@@ -30,7 +30,7 @@ body.op-studio-active {
     --op-surface-elevated: rgba(20, 22, 34, 0.92);
     --op-card-bg: #0b0c13;
     --op-rail-bg: linear-gradient(180deg, rgba(7, 8, 13, 0.97) 0%, rgba(5, 5, 10, 0.99) 100%);
-    --op-chat-bg: #0c0f15;
+    --op-chat-bg: rgb(12 15 21 / 79%);
     --op-orbit-image: url('./assets/orbit-night.svg');
     --op-orbit-ink: #79e0ee;
     --op-orbit-marker: #ecacc4;
@@ -133,7 +133,7 @@ body.op-studio-active.op-theme-day {
     --op-surface-elevated: #ebe5d9;
     --op-card-bg: #e7e1d5;
     --op-rail-bg: linear-gradient(180deg, rgba(247, 244, 237, 0.98) 0%, rgba(239, 234, 224, 0.99) 100%);
-    --op-chat-bg: #fcfaf6;
+    --op-chat-bg: rgb(252 250 246 / 76%);
     --op-orbit-image: url('./assets/orbit-day.svg');
     --op-orbit-ink: #216a6f;
     --op-orbit-marker: #b64e34;
@@ -255,60 +255,62 @@ body.op-studio-active.op-theme-day #bg_custom {
     filter: sepia(0.35) brightness(1.15) saturate(0.45);
 }
 
-/* Keep the dial centred on its own axis beyond the right edge. The crop
-   allows for the widest pulse, so no straight clipping edge crosses a ring. */
-body.op-studio-active #op-orbit {
-    --op-dial-x: clamp(112px, calc(410px - 15vw), 204px);
-    --op-dial-y: clamp(112px, 20dvh, 248px);
+/* Opposite quadrants share the same artwork, pixel scale and opacity.
+   Clip only at the viewport edge, including the longest extended rays. */
+body.op-studio-active #op-orbit,
+body.op-studio-active::after {
     position: fixed;
-    right: 0;
-    top: 0;
-    width: calc(440px - var(--op-dial-x));
-    height: min(100dvh, calc(var(--op-dial-y) + 440px));
-    overflow: hidden;
-    contain: strict;
     pointer-events: none;
     z-index: 0;
+    contain: strict;
+    overflow: hidden;
+}
+
+body.op-studio-active #op-orbit {
+    right: 0;
+    top: 0;
+    width: min(100vw, 1110px);
+    height: min(100dvh, 1110px);
 }
 
 body.op-studio-active #op-orbit > span {
     position: absolute;
-    width: 720px;
-    height: 720px;
-    right: calc(-360px - var(--op-dial-x));
-    top: calc(var(--op-dial-y) - 360px);
+    width: 840px;
+    height: 840px;
+    right: -420px;
+    top: -420px;
+    opacity: .92;
+}
+
+body.op-studio-active .op-orbit-wheel {
+    position: absolute;
+    inset: 0;
     background: var(--op-orbit-image) center / contain no-repeat;
-    opacity: .82;
 }
 
-@media (min-width: 1001px) {
-    body.op-studio-active::after {
-        content: "";
-        position: fixed;
-        left: 0;
-        bottom: 0;
-        width: 300px;
-        height: 340px;
-        pointer-events: none;
-        z-index: 0;
-        contain: strict;
-        background: var(--op-orbit-image) left -252px bottom -220px / 540px 540px no-repeat;
-        opacity: .38;
-    }
+body.op-studio-active .op-orbit-rays {
+    position: absolute;
+    width: 1040px;
+    height: 1040px;
+    inset: -100px;
+    opacity: 0;
+    background: radial-gradient(closest-side, var(--op-text-bright) 58%, var(--op-orbit-ink) 82%, transparent);
+    mask: url('./assets/orbit-beams.svg') center / contain no-repeat;
+    transition: opacity 560ms ease;
 }
 
-@media (max-width: 1000px) {
-    body.op-studio-active #op-orbit {
-        width: 140px;
-        height: 260px;
-    }
-    body.op-studio-active #op-orbit > span {
-        width: 400px;
-        height: 400px;
-        top: -146px;
-        right: -276px;
-        opacity: .42;
-    }
+body.op-studio-active .op-orbit-rays.op-lit {
+    opacity: 1;
+}
+
+body.op-studio-active::after {
+    content: "";
+    left: var(--op-rail-width);
+    bottom: 0;
+    width: 420px;
+    height: 420px;
+    background: var(--op-orbit-image) right top / 840px 840px no-repeat;
+    opacity: .92;
 }
 
 /* Minimalist Scrollbars */
@@ -340,12 +342,7 @@ body.op-studio-active :focus-visible {
    2. Desktop Architecture — Left Slim Rail & Smooth Left-Slide Drawers
    ========================================================================== */
 
-body.op-studio-active #op-rail-brand {
-    display: none;
-}
-
-@media screen and (min-width: 1001px) {
-
+@media screen {
     body.op-studio-active {
         --topBarBlockSize: var(--op-stage-top);
     }
@@ -972,7 +969,7 @@ body.op-studio-active .welcomeRecent .recentChatList {
     padding-bottom: 24px;
 }
 
-@media screen and (max-width: 1280px) and (min-width: 1001px) {
+@media screen and (max-width: 1280px) {
 
     body.op-studio-active .welcomeRecent .recentChatList {
         grid-template-columns: minmax(280px, 1.2fr) repeat(2, minmax(0, 1fr)) !important;
@@ -2723,7 +2720,7 @@ body.op-studio-active #op-gallery-backdrop.op-visible {
 }
 
 /* Keep panel entrances independent of the longer background movement. */
-@media (min-width: 1001px) {
+@media screen {
     body.op-studio-active #left-nav-panel      { --op-from: translateX(-24px); --op-time: 210ms; }
     body.op-studio-active #rm_api_block        { --op-from: translateY(-16px); --op-time: 185ms; }
     body.op-studio-active #AdvancedFormatting { --op-from: translate(-12px, 10px); --op-time: 200ms; }
@@ -2767,368 +2764,8 @@ body.op-studio-active .drawer-content :is(h3, h4) {
     letter-spacing: 0.02em;
 }
 
-@media (max-width: 1000px) {
-    body.op-studio-active .drawer-content.openDrawer {
-        animation: op-section-enter 150ms ease-out;
-    }
-}
-
 /* ==========================================================================
-   8. REQ #7: Refined Mobile & Tablet Experience (<= 1000px & <= 600px)
-   ========================================================================== */
-
-@media screen and (max-width: 1000px) {
-
-    body.op-studio-active {
-        --topBarBlockSize: 44px;
-    }
-
-    /* Hide desktop docked portrait on phones/tablets to preserve reading space */
-    body.op-studio-active #op-auto-portrait,
-body.op-studio-active #op-portrait-restore {
-        display: none !important;
-    }
-
-    body.op-studio-active #top-bar {
-        height: 44px !important;
-        background: var(--op-surface-strong) !important;
-        border-bottom: 1px solid var(--op-hairline) !important;
-        box-shadow: none !important;
-    }
-
-    body.op-studio-active #top-settings-holder {
-        height: 44px !important;
-        background: var(--op-surface-strong) !important;
-        border-bottom: 1px solid var(--op-hairline);
-        padding: 0 4px !important;
-        gap: 0 !important;
-        overflow: visible !important;
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        justify-content: space-between !important;
-        align-items: center !important;
-    }
-
-    body.op-studio-active #top-settings-holder > .drawer {
-        flex: 1 1 0 !important;
-        min-width: 0 !important;
-        width: auto !important;
-        height: 44px !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-    }
-
-    body.op-studio-active #top-settings-holder > .drawer > .drawer-toggle {
-        width: 100% !important;
-        height: 44px !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-    }
-
-    body.op-studio-active #top-settings-holder .drawer-icon {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        font-size: 16px !important;
-        line-height: 1 !important;
-        width: 100% !important;
-        height: 44px !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        color: var(--op-text-muted) !important;
-        opacity: 0.88 !important;
-    }
-
-    body.op-studio-active #top-settings-holder .drawer-icon.openIcon {
-        color: var(--op-accent-primary) !important;
-        opacity: 1 !important;
-    }
-
-    body.op-studio-active #op-rail-extras {
-        flex: 0 0 auto !important;
-        display: flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        height: 44px !important;
-        gap: 0 !important;
-        margin: 0 0 0 2px !important;
-        padding: 0 0 0 4px !important;
-        border-left: 1px solid var(--op-hairline);
-    }
-
-    body.op-studio-active #op-rail-extras .op-rail-btn {
-        width: 30px !important;
-        height: 44px !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        background: transparent;
-        border: none;
-        color: var(--op-text-muted);
-        font-size: 15px;
-    }
-
-    body.op-studio-active #op-rail-extras .op-rail-btn svg {
-        width: 16px !important;
-        height: 16px !important;
-    }
-
-    body.op-studio-active #sheld {
-        top: 44px !important;
-        height: calc(100dvh - 44px) !important;
-    }
-
-    body.op-studio-active #chat {
-        padding: 14px 12px 18px 12px !important;
-        border-left: none !important;
-        border-right: none !important;
-        border-radius: 0 !important;
-    }
-
-    body.op-studio-active .welcomePanel .welcomeHeader {
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    body.op-studio-active .welcomePanel .welcomeShortcuts {
-        flex-wrap: wrap;
-        justify-content: flex-start;
-    }
-
-    body.op-studio-active .welcomePanel .welcomeShortcuts .menu_button {
-        white-space: nowrap !important;
-        padding: 4px 8px !important;
-    }
-
-    /* Mobile Infinite Lobby Gallery: Hero on top + Crisp 2-Column Infinite Cards below! */
-    body.op-studio-active .welcomeRecent .recentChatList {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        grid-auto-rows: auto !important;
-        gap: 11px !important;
-        padding-bottom: 16px;
-    }
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat {
-        grid-column: span 1 !important;
-        grid-row: auto !important;
-        aspect-ratio: 3 / 4;
-        min-height: 196px !important;
-        padding: 13px 13px !important;
-    }
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat:nth-of-type(1) {
-        grid-column: 1 / -1 !important;
-        aspect-ratio: 16 / 10;
-        min-height: 224px !important;
-        padding: 18px 18px !important;
-    }
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat:nth-of-type(2),
-body.op-studio-active .welcomeRecent .recentChatList .recentChat:nth-of-type(3) {
-        grid-column: span 1 !important;
-    }
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatNameContainer .characterName {
-        font-size: 18px !important;
-    }
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat:nth-of-type(1) .characterName {
-        font-size: 26px !important;
-    }
-
-    /* Keep mobile 2-column card date & touch action buttons from overlapping */
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatNameContainer .chatDate {
-        font-size: 11px !important;
-        letter-spacing: 0.04em !important;
-        max-width: 50%;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatActions {
-        top: -2px !important;
-        right: -2px !important;
-        gap: 2px !important;
-    }
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatActions button {
-        padding: 3px 5px !important;
-        font-size: 10px !important;
-        min-width: 22px !important;
-        min-height: 22px !important;
-    }
-
-    /* Mobile Borderless Character Gallery: Smooth 2-Column Fullscreen Overlay */
-    body.op-studio-active #right-nav-panel {
-        padding: 14px 14px 20px 14px !important;
-        background: var(--op-surface-strong) !important;
-        border-radius: 0 !important;
-    }
-
-    body.op-studio-active #rm_print_characters_block,
-body.op-studio-active.charListGrid #rm_print_characters_block {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 12px !important;
-        padding: 6px 2px 24px 2px !important;
-    }
-
-    body.op-studio-active #rm_print_characters_block .character_select,
-body.op-studio-active #rm_print_characters_block .group_select {
-        min-height: 188px !important;
-        padding: 12px 12px !important;
-    }
-
-    /* Mobile AI Message: Crisp 28x28 Square Avatar-on-Top Header -> Full-Width Prose!
-       Explicitly overrides ST style.css `.avatar { flex: 1 }` and `.last_mes .mesAvatarWrapper` padding! */
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) {
-        flex-direction: column !important;
-        gap: 0 !important;
-        padding: 10px 2px 12px 2px !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper,
-body.op-studio-active #chat .last_mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper {
-        width: auto !important;
-        max-width: 34px !important;
-        height: 28px !important;
-        align-self: flex-start !important;
-        display: inline-flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: flex-start !important;
-        gap: 0 !important;
-        padding: 0 !important;
-        margin: 0 0 -29px 11px !important;
-        position: relative;
-        z-index: 2;
-    }
-
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar {
-        flex: 0 0 28px !important;
-        width: 28px !important;
-        min-width: 28px !important;
-        max-width: 28px !important;
-        height: 28px !important;
-        min-height: 28px !important;
-        max-height: 28px !important;
-        aspect-ratio: 1 / 1 !important;
-        border-radius: 2px !important;
-        overflow: hidden !important;
-        display: block !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar img {
-        width: 28px !important;
-        height: 28px !important;
-        object-fit: cover !important;
-        object-position: center 15% !important;
-        display: block !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .mesIDDisplay,
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .mes_timer,
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .tokenCounterDisplay {
-        display: none !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_block {
-        width: 100% !important;
-        padding: 0 2px 4px 11px !important;
-        margin: 0 !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_block .ch_name {
-        min-height: 30px;
-        padding-left: 38px !important;
-        align-items: center !important;
-        margin-bottom: 10px !important;
-    }
-
-    body.op-studio-active.hideChatAvatars #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper {
-        margin: 0 !important;
-        height: 0 !important;
-    }
-
-    body.op-studio-active.hideChatAvatars #chat .mes[is_user="false"]:not([is_system="true"]) .mes_block .ch_name {
-        padding-left: 0 !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_text {
-        padding: 0 !important;
-        width: 100% !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="true"] {
-        gap: 10px !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper,
-body.op-studio-active #chat .last_mes[is_user="true"] .mesAvatarWrapper {
-        width: 44px !important;
-        padding-bottom: 0 !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper .avatar {
-        flex: 0 0 44px !important;
-        width: 44px !important;
-        min-width: 44px !important;
-        max-width: 44px !important;
-        height: 44px !important;
-        min-height: 44px !important;
-        max-height: 44px !important;
-        aspect-ratio: 1 / 1 !important;
-    }
-
-    body.op-studio-active #chat .mes[is_user="true"] .mes_block {
-        flex: 1 1 0 !important;
-        max-width: none;
-        padding: 12px 14px 14px 14px !important;
-    }
-
-    body.op-studio-active #chat .mes .op-message-toggle {
-        min-height: 36px;
-    }
-
-    /* Safe Area & Touch-Friendly Bottom Input Bar */
-    body.op-studio-active #form_sheld {
-        margin-top: 6px !important;
-        padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
-        padding-left: max(4px, env(safe-area-inset-left)) !important;
-        padding-right: max(4px, env(safe-area-inset-right)) !important;
-    }
-
-    body.op-studio-active #leftSendForm > div,
-body.op-studio-active #rightSendForm > div {
-        min-width: 40px !important;
-        min-height: 40px !important;
-    }
-
-}
-
-/* Always reveal hover-dependent actions on touch devices */
-@media (hover: none) {
-
-    body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatActions,
-body.op-studio-active #chat .mes .mes_buttons,
-body.op-studio-active .zoomed_avatar .panelControlBar,
-body.op-studio-active #op-auto-portrait .op-portrait-close {
-        opacity: 0.92 !important;
-    }
-
-}
-
-/* ==========================================================================
-   9. Accessibility & Low-Performance Mode Compliance (No Blur / Reduced Motion)
+   8. Accessibility & Low-Performance Mode Compliance (No Blur / Reduced Motion)
    ========================================================================== */
 
 /* Neutralize SillyTavern's native expensive full-screen backdrop-filter blurs on modals & popups */

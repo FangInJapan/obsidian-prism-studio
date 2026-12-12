@@ -516,14 +516,13 @@ function syncAutoPortrait() {
     const isLobby = Boolean(document.querySelector('#chat .welcomePanel'));
     document.body.classList.toggle('op-is-lobby', isLobby);
 
-    const isDesktop = window.innerWidth > 1000;
     const hasNativeZoom = Boolean(document.querySelector('.zoomed_avatar[forChar]:not([style*="display: none"])'));
 
-    if (isLobby || !isDesktop || hasNativeZoom) {
+    if (isLobby || hasNativeZoom) {
         portrait.hidden = true;
         portrait.classList.add('op-collapsed');
         restore.hidden = true;
-        document.body.classList.toggle('op-has-portrait', Boolean(isDesktop && hasNativeZoom && !isLobby));
+        document.body.classList.toggle('op-has-portrait', Boolean(hasNativeZoom && !isLobby));
         return;
     }
 
@@ -596,7 +595,7 @@ const CONTRAST_SKIP_TAGS = new Set([
 ]);
 const CSS_COLOR_TOKEN = /rgba?\([^()]*\)|color\(srgb\s+[^()]*\)/gi;
 const MIN_TEXT_CONTRAST = 4.5;
-const DAY_PROSE_CONTRAST = 7;
+const DAY_TEXT_CONTRAST = 7;
 
 function parseCssColor(value) {
     const str = value.trim();
@@ -686,11 +685,11 @@ function adjustTextColor(color, bg, bgLuminance, opacity, minContrast) {
     return `rgb(${r}, ${g}, ${b})`;
 }
 
-function getTextContrastStyles(style, bg, parentOpacity, isProse) {
+function getTextContrastStyles(style, bg, parentOpacity) {
     const opacity = Number(style.opacity);
     const effectiveOpacity = opacity * parentOpacity;
     const bgLuminance = relLuminance(bg);
-    const minContrast = state.dayMode && isProse && bgLuminance >= 0.65 ? DAY_PROSE_CONTRAST : MIN_TEXT_CONTRAST;
+    const minContrast = state.dayMode && bgLuminance >= 0.48 ? DAY_TEXT_CONTRAST : MIN_TEXT_CONTRAST;
     const contrastAtEndpoint = (alpha) => Math.max(
         textContrast({ r: 0, g: 0, b: 0, a: 1 }, bg, bgLuminance, alpha),
         textContrast({ r: 255, g: 255, b: 255, a: 1 }, bg, bgLuminance, alpha)
@@ -702,7 +701,7 @@ function getTextContrastStyles(style, bg, parentOpacity, isProse) {
     if (style.backgroundClip === 'text' && style.backgroundImage.includes('gradient(')) {
         const adjusted = style.backgroundImage.replace(CSS_COLOR_TOKEN, (stop) => {
             const color = parseCssColor(stop);
-            return color ? adjustTextColor(color, bg, bgLuminance, readableOpacity, MIN_TEXT_CONTRAST) ?? stop : stop;
+            return color ? adjustTextColor(color, bg, bgLuminance, readableOpacity, minContrast) ?? stop : stop;
         });
         if (adjusted !== style.backgroundImage) styles.push(['background-image', adjusted]);
         if (style.textShadow !== 'none') styles.push(['text-shadow', 'none']);
@@ -716,7 +715,14 @@ function getTextContrastStyles(style, bg, parentOpacity, isProse) {
         const color = parseCssColor(style.getPropertyValue('-webkit-text-fill-color')) ?? parseCssColor(style.color);
         if (!color || color.a === 0) return styles;
         const adjusted = adjustTextColor(color, bg, bgLuminance, readableOpacity, minContrast);
-        if (adjusted) styles.push(['color', adjusted], ['-webkit-text-fill-color', 'currentColor']);
+        if (adjusted) {
+            styles.push(['color', adjusted], ['-webkit-text-fill-color', 'currentColor']);
+            if (style.textShadow !== 'none') styles.push(['text-shadow', 'none']);
+            if (style.getPropertyValue('-webkit-text-stroke-width') !== '0px') {
+                styles.push(['-webkit-text-stroke-width', '0px']);
+            }
+            if (style.mixBlendMode !== 'normal') styles.push(['mix-blend-mode', 'normal']);
+        }
     }
     if (readableOpacity !== effectiveOpacity) styles.push(['opacity', '1']);
     return styles;
@@ -773,18 +779,28 @@ function scanMessageContrast(mes) {
 
     // Read the original styles before applying any corrections so children sample their own colors.
     const walk = (el, parentBg, parentOpacity) => {
-        if (CONTRAST_SKIP_TAGS.has(el.tagName)) return;
+        if (el instanceof SVGElement || CONTRAST_SKIP_TAGS.has(el.tagName)) return;
 
         const style = getComputedStyle(el);
         if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return;
 
         const bg = resolveElementBg(style, parentBg);
-        let opacity = Number(style.opacity) * parentOpacity;
-        if (hasDirectText(el) || style.backgroundClip === 'text') {
-            const isProse = el === mesText || el.matches('p, pre.dl-bubble-narration');
-            const styles = getTextContrastStyles(style, bg, parentOpacity, isProse);
-            if (styles.length) fixes.push({ el, styles });
-            if (styles.some(([property]) => property === 'opacity')) opacity = parentOpacity;
+        const alpha = Number(style.opacity);
+        let opacity = alpha * parentOpacity;
+        const styles = hasDirectText(el) || style.backgroundClip === 'text'
+            ? getTextContrastStyles(style, bg, parentOpacity) : [];
+
+        // A dark glyph cannot compensate for an entire translucent group.
+        // Correct the group before measuring its nested labels and dialogue.
+        if (state.dayMode && alpha < 1 && el.childElementCount && relLuminance(bg) >= .48
+            && !el.matches('button, a, [aria-disabled="true"], [aria-hidden="true"]')
+            && textContrast({ r: 0, g: 0, b: 0, a: 1 }, bg, relLuminance(bg), opacity) < DAY_TEXT_CONTRAST
+            && el.textContent.trim() && !styles.some(([key]) => key === 'opacity')) {
+            styles.push(['opacity', '1']);
+        }
+        if (styles.length) {
+            fixes.push({ el, styles });
+            if (styles.some(([key]) => key === 'opacity')) opacity = parentOpacity;
         }
 
         if (el.tagName === 'DETAILS' && !el.open) {
@@ -909,18 +925,18 @@ function applySnowMode(enabled, persist = true) {
     syncSnowLoop();
 }
 
-// Finite gestures. Keep the final pose while the drawer is open, without an
-// idle animation. All coordinates are relative to the centre of the SVG.
+// Each drawer has its own entrance. The wheel and beam tips move independently
+// of the entrance, using browser animations only while a drawer is open.
 const ORBIT_POSES = new Map([
-    ['left-nav-panel',      { angle: 32,  scale: 1.02, duration: 880 }],
-    ['rm_api_block',        { angle: -46, scale: .97,  duration: 1080 }],
-    ['AdvancedFormatting',  { angle: 12,  scale: 1.11, duration: 900, peak: 1.15 }],
-    ['WorldInfo',           { angle: -24, scale: 1.09, duration: 2600, breathe: .055 }],
-    ['user-settings-block', { angle: 6,   scale: 1.03, duration: 3000, breathe: .045 }],
-    ['Backgrounds',         { angle: -10, scale: 1.16, duration: 1350, peak: 1.19 }],
-    ['rm_extensions_block', { angle: 54,  scale: 1.06, duration: 1160 }],
-    ['PersonaManagement',   { angle: -16, scale: .99,  duration: 2400, breathe: .08 }],
-    ['right-nav-panel',     { angle: 26,  scale: 1.13, duration: 1040, peak: 1.18 }],
+    ['left-nav-panel',      { angle: 65,  scale: 1.23, duration: 1000 }],
+    ['rm_api_block',        { angle: -86, scale: 1.12, duration: 1220 }],
+    ['AdvancedFormatting',  { angle: 28,  scale: 1.38, duration: 1150, peak: 1.49 }],
+    ['WorldInfo',           { angle: -52, scale: 1.34, duration: 2600, breathe: .13 }],
+    ['user-settings-block', { angle: 18,  scale: 1.18, duration: 2850, breathe: .105 }],
+    ['Backgrounds',         { angle: -31, scale: 1.53, duration: 1480, peak: 1.64 }],
+    ['rm_extensions_block', { angle: 106, scale: 1.28, duration: 1460 }],
+    ['PersonaManagement',   { angle: -40, scale: 1.22, duration: 2370, breathe: .17 }],
+    ['right-nav-panel',     { angle: 58,  scale: 1.43, duration: 1300, peak: 1.56 }],
 ]);
 
 function mountOrbit(brand) {
@@ -928,35 +944,43 @@ function mountOrbit(brand) {
     orbit.id = 'op-orbit';
     orbit.setAttribute('aria-hidden', 'true');
     const dial = document.createElement('span');
+    const wheel = document.createElement('span');
+    const rays = document.createElement('span');
+    wheel.className = 'op-orbit-wheel';
+    rays.className = 'op-orbit-rays';
+    wheel.append(rays);
+    dial.append(wheel);
     orbit.append(dial);
     document.body.append(orbit);
     const rotor = brand.querySelector('g');
-    const desktop = window.matchMedia('(min-width: 1001px)');
     const opened = new Set();
     const currentPanel = () => Array.from(opened).at(-1);
-    const canMove = () => desktop.matches && !document.hidden && !prefersReducedMotion() && dial.animate;
-    const pose = (angle, scale, opacity) => ({
-        transform: `rotate(${angle}deg) scale(${scale})`, opacity,
-    });
-    const rest = pose(0, 1, .82);
+    const canMove = () => !document.hidden && !prefersReducedMotion() && dial.animate;
+    function pose(angle, scale, opacity) {
+        const shift = Math.max(0, scale - 1) * 140;
+        return { transform: `translate(${-shift}px, ${shift}px) rotate(${angle}deg) scale(${scale})`, opacity };
+    }
+    const rest = pose(0, 1, .92);
     const ease = 'cubic-bezier(.22,.68,.22,1)';
-    let dialAnimation;
-    let logoAnimation;
+    let dialAnimation, logoAnimation, spin, pulse;
 
-    function reset() {
-        dialAnimation?.cancel();
-        logoAnimation?.cancel();
+    function clearPose() {
         dial.style.removeProperty('transform');
         dial.style.removeProperty('opacity');
         rotor.style.removeProperty('transform');
     }
 
+    function reset() {
+        for (const animation of [dialAnimation, logoAnimation, spin, pulse]) animation?.cancel();
+        dialAnimation = logoAnimation = spin = pulse = null;
+        rays.classList.remove('op-lit');
+        clearPose();
+    }
+
     function move(panel, initial = false) {
         if (!canMove()) return reset();
         const profile = ORBIT_POSES.get(panel);
-        const { angle = 0, scale = 1, duration = 960, peak, breathe } = profile || {};
-        // Sample before cancellation so a switch or close during a pulse starts
-        // at the visible position. No JS runs on individual animation frames.
+        const { angle = 0, scale = 1, duration = 1080, peak, breathe } = profile || {};
         const style = dialAnimation?.playState === 'running' ? getComputedStyle(dial) : dial.style;
         const from = initial ? pose(-15, .97, .52) : {
             transform: style.transform || rest.transform,
@@ -964,26 +988,56 @@ function mountOrbit(brand) {
         };
         const logoStyle = logoAnimation?.playState === 'running' ? getComputedStyle(rotor) : rotor.style;
         const logoFrom = initial ? 'rotate(-60deg)' : logoStyle.transform || 'rotate(0deg)';
-        const target = profile ? pose(angle, scale, .94) : rest;
-        const logoTo = `rotate(${angle * 2}deg)`;
-        const frames = [{ ...from, easing: ease }];
+        const logoTo = `rotate(${angle * 1.5}deg)`;
+        const target = profile ? pose(angle, scale, 1) : rest;
+
+        // Fold the live spin into the outer transform before returning home.
+        // Matrix interpolation takes the short path even after many revolutions.
+        if (!profile && spin) {
+            const outer = new DOMMatrix(getComputedStyle(dial).transform);
+            const inner = new DOMMatrix(getComputedStyle(wheel).transform);
+            from.transform = outer.multiply(inner).toString();
+            const beamFrom = getComputedStyle(rays).transform;
+            spin.cancel();
+            spin = null;
+            pulse.cancel();
+            rays.classList.remove('op-lit');
+            pulse = rays.animate([{ transform: beamFrom }, { transform: 'scale(.91)' }], {
+                duration: 600, easing: 'ease-out',
+            });
+        } else if (profile && !spin) {
+            pulse?.cancel();
+            rays.classList.add('op-lit');
+            spin = wheel.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], {
+                duration: 48000, iterations: Infinity,
+            });
+            pulse = rays.animate([{ transform: 'scale(.99)' }, { transform: 'scale(1.15)' }], {
+                duration: 1700, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out',
+            });
+        }
+
+        // Start a return gently even when the shortest way home is backwards.
+        const frames = [{ ...from, easing: profile || initial ? ease : 'cubic-bezier(.36,.04,.24,1)' }];
         if (breathe) {
             frames.push(
                 { ...pose(angle, scale + breathe, 1), offset: .33, easing: 'ease-in-out' },
-                { ...pose(angle, scale - breathe * .45, .72), offset: .69, easing: 'ease-in-out' }
+                { ...pose(angle, scale - breathe * .45, .74), offset: .69, easing: 'ease-in-out' }
             );
         } else if (peak) {
             frames.push({ ...pose(angle, peak, 1), offset: .62, easing: 'ease-in-out' });
         }
         frames.push(target);
-        reset();
+        dialAnimation?.cancel();
+        logoAnimation?.cancel();
         if (profile) {
             Object.assign(dial.style, target);
             rotor.style.transform = logoTo;
+        } else {
+            clearPose();
         }
         dialAnimation = dial.animate(frames, duration);
         logoAnimation = rotor.animate([{ transform: logoFrom }, { transform: logoTo }], {
-            duration: profile ? 520 : 700, easing: ease,
+            duration: profile ? 620 : 700, easing: ease,
         });
     }
 
@@ -1013,7 +1067,6 @@ function mountOrbit(brand) {
     }
     listen(document, 'visibilitychange', syncMotion);
     listen(motionPreference, 'change', syncMotion);
-    listen(desktop, 'change', syncMotion);
     let reduced = document.body.classList.contains('reduced-motion');
     const observer = new MutationObserver(() => {
         const next = document.body.classList.contains('reduced-motion');
@@ -1083,7 +1136,7 @@ function ensureGalleryBackdrop() {
 function syncGalleryBackdrop() {
     const backdrop = ensureGalleryBackdrop();
     const rightPanel = document.getElementById('right-nav-panel');
-    const open = Boolean(rightPanel && rightPanel.classList.contains('openDrawer') && window.innerWidth > 1000);
+    const open = Boolean(rightPanel && rightPanel.classList.contains('openDrawer'));
     backdrop.classList.toggle('op-visible', open);
     if (open) {
         const list = document.getElementById('rm_print_characters_block') || rightPanel;
@@ -1418,6 +1471,20 @@ function initRuntime() {
             const mes = target.closest?.('.mes_text')?.closest('.mes');
             if (mes && target.open) scheduleContrastScan(mes);
         }, true);
+
+        // Some character cards insert hidden text first and fade it in later.
+        // Revisit that message after the reveal, without watching style mutations.
+        const onReveal = (event) => {
+            if (event.type === 'transitionend' && event.propertyName !== 'opacity') return;
+            const target = event.target;
+            if (event.pseudoElement || target instanceof SVGElement || !target.closest?.('.mes_text')) return;
+            if (event.type === 'transitionend' && target.hasAttribute('data-op-text-contrast')
+                && target.style.getPropertyPriority('opacity') === 'important') return;
+            const mes = target.closest('.mes');
+            if (mes && !deferMessageContrast(mes)) scheduleContrastScan(mes);
+        };
+        listen(chatEl, 'animationend', onReveal);
+        listen(chatEl, 'transitionend', onReveal);
 
         const chatObs = new MutationObserver(handleChatMutations);
         chatObs.observe(chatEl, { childList: true, subtree: true });
