@@ -574,10 +574,12 @@ body.op-studio-active #AdvancedFormatting.drawer-content.openDrawer {
         position: fixed !important;
         top: var(--op-stage-top) !important;
         bottom: 18px !important;
-        left: calc(var(--op-rail-width) + var(--op-stage-gap)) !important;
-        right: var(--op-stage-gap) !important;
+        /* Center the whole column in the viewport, including the composer. */
+        --op-stage-inset: calc(var(--op-rail-width) + var(--op-stage-gap));
+        left: var(--op-stage-inset) !important;
+        right: var(--op-stage-inset) !important;
         width: auto !important;
-        max-width: min(1320px, calc(100dvw - var(--op-rail-width) - 40px));
+        max-width: 1320px !important;
         height: auto !important;
         max-height: none !important;
         margin: 0 auto !important;
@@ -586,21 +588,15 @@ body.op-studio-active #AdvancedFormatting.drawer-content.openDrawer {
 
     /* Lobby View: O(1) body.op-is-lobby (plus :has() fallback only for pure JSON without extension) */
     body.op-studio-active.op-is-lobby #sheld {
-        max-width: min(1480px, calc(100dvw - var(--op-rail-width) - 44px)) !important;
+        max-width: 1480px !important;
     }
 
     /* When Left Portrait is Open: O(1) body.op-has-portrait (no body:has() tree scans per token!) */
     body.op-studio-active.op-has-portrait #sheld,
-body.op-studio-active.waifuMode #sheld {
-        top: var(--op-stage-top) !important;
-        bottom: 18px !important;
-        height: auto !important;
-        max-height: none !important;
-        max-width: none !important;
-        margin: 0 !important;
-        left: calc(var(--op-rail-width) + var(--op-portrait-width) + 40px) !important;
-        /* Reuse the normal reading width on wide displays, reserving only surplus space. */
-        right: clamp(22px, calc(100dvw - var(--op-rail-width) - var(--op-portrait-width) - 1360px), 298px) !important;
+    body.op-studio-active.waifuMode #sheld {
+        --op-stage-inset: calc(var(--op-rail-width) + var(--op-portrait-width) + 40px);
+        /* On smaller screens give up the mirrored gutter before squeezing the text. */
+        right: clamp(22px, calc(100dvw - var(--op-stage-inset) - 800px), var(--op-stage-inset)) !important;
     }
 
     /* Unified Left Tall HD Character Portrait Frame (#op-auto-portrait & .zoomed_avatar[forChar]) */
