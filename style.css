@@ -233,6 +233,20 @@ body.op-studio-active.op-theme-day {
    1. Static Orbital Atmosphere (No frame loop, canvas, blur or moving mesh)
    ========================================================================== */
 
+/* ST's translateZ on html makes fixed UI move with document overflow.
+   Keep the viewport stationary and let the chat and drawers scroll locally. */
+@media screen {
+    html:has(> body.op-studio-active) {
+        perspective: none !important;
+        transform: none !important;
+        overflow: hidden !important;
+    }
+
+    body.op-studio-active #chat {
+        overscroll-behavior-y: contain;
+    }
+}
+
 html:has(body.op-studio-active),
 body.op-studio-active {
     background-color: var(--op-void) !important;
