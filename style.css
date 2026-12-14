@@ -956,22 +956,36 @@ body.op-studio-active .welcomePanel .welcomeShortcuts .welcomeShortcutsSeparator
    - Hero Card 1: Left column (~360x556, exact 2:3 portrait -> 1:1 native pixel sharpness!)
    - Cards 2..7 : 2 rows x 3 balanced portrait/editorial cards (~290x270 -> downscaled supersampled sharpness!)
    - Cards 8..∞ : Infinite 4-column scrollable gallery below! */
+body.op-studio-active .welcomePanel .welcomeRecent {
+    container-type: inline-size;
+    width: 100%;
+}
+
 body.op-studio-active .welcomeRecent .recentChatList {
     display: grid !important;
-    grid-template-columns: minmax(290px, 1.24fr) repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: minmax(0, 1.24fr) repeat(3, minmax(0, 1fr)) !important;
     grid-auto-rows: 270px;
     gap: 16px !important;
     width: 100%;
     padding-bottom: 24px;
 }
 
-@media screen and (max-width: 1280px) {
-
+@container (width < 1120px) {
     body.op-studio-active .welcomeRecent .recentChatList {
-        grid-template-columns: minmax(280px, 1.2fr) repeat(2, minmax(0, 1fr)) !important;
-        grid-auto-rows: 256px;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     }
+}
 
+@container (width < 820px) {
+    body.op-studio-active .welcomeRecent .recentChatList {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@container (width < 540px) {
+    body.op-studio-active .welcomeRecent .recentChatList {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
 }
 
 /* Automatically unhide ALL recent chats beyond ST's default collapsed 3! */
@@ -1148,8 +1162,8 @@ body.op-studio-active .welcomeRecent .recentChatList .recentChat::before {
     background: linear-gradient(
         180deg,
         rgba(8, 8, 12, 0.48) 0%,
-        rgba(8, 8, 12, 0.08) 36%,
-        rgba(8, 8, 12, 0.42) 66%,
+        rgba(8, 8, 12, 0.20) 23%,
+        rgba(8, 8, 12, 0.68) 61%,
         rgba(6, 6, 10, 0.90) 100%
     );
 }
@@ -1175,29 +1189,46 @@ body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatNameContai
 }
 
 body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatNameContainer .chatName {
+    min-width: 0;
     white-space: normal;
-    overflow: visible;
-    line-height: 1.18;
+    line-height: 1.22;
+    color: #fff;
+    text-shadow: 0 1px 6px #08080c;
 }
 
-body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatNameContainer .chatName > span {
+/* ST renders character, separator and chat name, in that order. */
+body.op-studio-active .welcomeRecent .recentChatList .chatName > span:not(:last-child) {
     display: none;
 }
 
-body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatNameContainer .characterName {
-    font-family: var(--op-font-display);
-    font-size: clamp(20px, 1.75vw, 27px);
+body.op-studio-active .welcomeRecent .recentChatList .chatName > .characterName {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
     font-weight: 500;
-    letter-spacing: 0.08em;
-    color: #f8f6f2;
-    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+    color: #eee8dd;
 }
 
-body.op-studio-active .welcomeRecent .recentChatList .recentChat:nth-of-type(1) .characterName {
-    font-size: clamp(30px, 2.8vw, 42px);
-    letter-spacing: 0.12em;
-    display: block;
-    margin-bottom: 4px;
+body.op-studio-active .welcomeRecent .recentChatList .chatName > span:last-child,
+body.op-studio-active .welcomeRecent .recentChatList .chatName:not(:has(> span:last-child:not(:empty))) > .characterName {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-family: var(--op-font-display);
+    font-size: clamp(20px, 1.55vw, 24px);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+body.op-studio-active .welcomeRecent .recentChatList .recentChat:first-of-type .chatName > span:last-child {
+    font-size: clamp(27px, 2.2vw, 36px);
 }
 
 /* Date Stamp + Short Dash "12.06 —" */
@@ -1269,20 +1300,35 @@ body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatMessageCon
     font-size: 13px;
     letter-spacing: 0.05em;
     line-height: 1.5;
-    color: rgba(238, 235, 228, 0.82);
-    -webkit-line-clamp: 1 !important;
-    line-clamp: 1 !important;
+    color: rgba(255, 252, 246, 0.94);
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: var(--op-preview-lines, 4) !important;
+    line-clamp: var(--op-preview-lines, 4) !important;
     text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
 }
 
-body.op-studio-active .welcomeRecent .recentChatList .recentChat:nth-of-type(1) .chatMessage {
+body.op-studio-active .welcomeRecent .recentChatList .recentChat:nth-of-type(1) .chatMessageContainer .chatMessage {
+    --op-preview-lines: 6;
     font-size: 14.5px;
     letter-spacing: 0.08em;
     padding-top: 8px;
     border-top: 1px solid rgba(255, 255, 255, 0.20);
 }
 
+body.op-studio-active .welcomeRecent .recentChatList .recentChat:hover .chatDate {
+    visibility: hidden;
+}
+
 body.op-studio-active .welcomeRecent .recentChatList .recentChat .chatStats {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: calc(100% - 110px);
+    overflow: hidden;
+    pointer-events: none;
     opacity: 0;
     font-family: var(--op-font-mono);
     font-size: 10.5px;

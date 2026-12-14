@@ -361,11 +361,15 @@ function upgradeHdImagesInScope(root = document, eager = false) {
 
 function cleanExcerptText(raw) {
     if (!raw) return '';
-    return raw
-        .replace(/<(thinking|thought|status|summary|details|style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-        .replace(/<\/?[a-zA-Z_][^>\n]{0,80}>/g, ' ')
+    // Work on inert text only. Scene attributes can be multiline and contain ">".
+    const text = raw.replace(/<!--[\s\S]*?-->/g, ' ')
+        .replace(/<(think|thinking|thought|status|summary|style|script|UpdateVariable|tableEdit)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ');
+    const body = text.match(/<(maintext|main_text|正文)\s*>([\s\S]*?)<\/\1\s*>/i)?.[2] || text;
+    const stripTags = value => value
+        .replace(/<\/?[a-zA-Z_][\w:.-]*(?:\s(?:[^<>"']|"[^"]*"|'[^']*')*)?\/?>/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+    return stripTags(body.replace(/<details\b[^>]*>[\s\S]*?<\/details>/gi, ' ')) || stripTags(body);
 }
 
 function enhanceWelcomePanel() {
@@ -387,7 +391,7 @@ function enhanceWelcomePanel() {
         const node = msgs[i];
         const original = node.textContent || '';
         if (state.excerpts.get(node)?.cleaned === original) continue;
-        const cleaned = cleanExcerptText(original);
+        const cleaned = cleanExcerptText(original) || (original.trim() ? "暂无正文预览" : "");
         if (cleaned && cleaned !== original) {
             state.excerpts.set(node, { children: [...node.childNodes], cleaned });
             node.textContent = cleaned;
