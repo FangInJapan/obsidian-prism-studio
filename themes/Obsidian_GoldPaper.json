@@ -1,0 +1,23 @@
+{
+  "name": "黑曜棱镜 · 金砂与纸",
+  "chat_width": 62,
+  "font_scale": 1.0,
+  "avatar_style": 3,
+  "chat_display": 1,
+  "blur_strength": 0,
+  "shadow_width": 0,
+  "fast_ui_mode": true,
+  "noShadows": true,
+  "compact_input_area": false,
+  "custom_css": "/* 黑曜棱镜 · 金砂与纸 | 夜间读取酒馆调色板，日间独立配色 */\nbody.op-studio-active:not(.op-theme-day) {\n  --SmartThemeBodyColor: inherit;\n  --SmartThemeEmColor: inherit;\n  --SmartThemeQuoteColor: inherit;\n  --SmartThemeUnderlineColor: inherit;\n  --SmartThemeBlurTintColor: inherit;\n  --SmartThemeChatTintColor: inherit;\n  --SmartThemeUserMesBlurTintColor: inherit;\n  --SmartThemeBotMesBlurTintColor: inherit;\n  --SmartThemeShadowColor: inherit;\n  --SmartThemeBorderColor: inherit;\n\n  --op-chat-bg: var(--SmartThemeChatTintColor);\n  --op-input-bg: var(--SmartThemeBlurTintColor);\n  --op-panel-bg: var(--SmartThemeBlurTintColor);\n  --op-accent-warm: var(--SmartThemeQuoteColor);\n  --op-text-bright: var(--SmartThemeBodyColor);\n  --op-hairline: var(--SmartThemeBorderColor);\n  --op-user-card-bg: linear-gradient(117deg, #d7ad6510, transparent 58%), var(--SmartThemeUserMesBlurTintColor);\n  --op-user-card-border: var(--SmartThemeBorderColor);\n  --op-user-card-topline: linear-gradient(90deg, #e7bf85, transparent);\n  --op-bot-bar-bg: linear-gradient(var(--op-text-quote), transparent);\n  --op-input-prism: linear-gradient(90deg, transparent, #799ca4 18%, #edce97 60%, transparent);\n  --op-quote-wash: #e9bd7410;\n}\nbody.op-studio-active.op-theme-day {\n  --op-chat-bg: rgb(248 245 237 / 92%);\n  --op-text-quote: #884023;\n  --op-user-card-bg: linear-gradient(115deg, #fffdf8, #f1ebdf);\n  --SmartThemeUserMesBlurTintColor: #f3ecdf;\n  --SmartThemeBotMesBlurTintColor: #fffdf8;\n  --SmartThemeBorderColor: #63482d30;\n  --op-quote-wash: #b36c3212;\n  --op-bot-bar-bg: linear-gradient(#bd7747, transparent);\n}\nbody.op-studio-active #chat .mes_text > p > q {\n  background: var(--op-quote-wash);\n  border-radius: .22em;\n  padding-inline: .12em;\n  box-decoration-break: clone;\n  -webkit-box-decoration-break: clone;\n}\nbody.op-studio-active:not(.documentstyle) #chat .mes[is_user=\"true\"] .mes_block { border-radius: 12px !important; }\nbody.op-studio-active:not(.op-is-lobby) #sheld :is(#chat,#send_form) { border-radius: 14px !important; }\nbody.op-studio-active #chat .mes_text > p { line-height: 1.88; letter-spacing: .025em; }\nbody.op-studio-active #chat .mes_text > blockquote { border-inline-start: 2px solid var(--op-text-quote); background: var(--op-quote-wash); }\nbody.op-studio-active #chat .mes_text ::selection { background: #ba914c55; }\n",
+  "main_text_color": "rgba(231, 226, 214, 1)",
+  "italics_text_color": "rgba(193, 187, 174, 1)",
+  "underline_text_color": "rgba(161, 205, 208, 1)",
+  "quote_text_color": "rgba(240, 202, 142, 1)",
+  "blur_tint_color": "rgba(22, 23, 27, 0.97)",
+  "chat_tint_color": "rgba(14, 16, 21, 0.84)",
+  "user_mes_blur_tint_color": "rgba(31, 39, 46, 0.95)",
+  "bot_mes_blur_tint_color": "rgba(30, 29, 29, 0.87)",
+  "shadow_color": "rgba(0, 0, 0, 0.35)",
+  "border_color": "rgba(204, 179, 135, 0.23)"
+}

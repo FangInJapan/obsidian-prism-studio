@@ -1,10 +1,10 @@
 {
-    "display_name": "Obsidian Prism Studio (Dual Theme)",
+    "display_name": "黑曜棱镜 · 双主题美化",
     "loading_order": 100,
     "js": "index.js",
     "css": "style.css",
     "author": "1798547983tt",
-    "version": "2.7.5",
+    "version": "2.8.0",
     "homePage": "https://github.com/FangInJapan/obsidian-prism-studio",
     "minimum_client_version": "1.17.0",
     "auto_update": false,

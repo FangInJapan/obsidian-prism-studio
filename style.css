@@ -18,9 +18,6 @@ body.op-studio-active {
     --SmartThemeBotMesBlurTintColor: rgba(9, 10, 16, 0.35);
     --SmartThemeShadowColor: rgba(0, 0, 0, 0.95);
     --SmartThemeBorderColor: rgba(255, 255, 255, 0.14);
-    --shadowWidth: 0;
-    --blurStrength: 0;
-    --SmartThemeBlurStrength: 0px !important;
 
     --op-void: #050509;
     --op-obsidian: #090a10;
@@ -113,8 +110,6 @@ body.op-studio-active {
     /* ST Root Bridges */
     --mainFontFamily: var(--op-font-ui);
     --monoFontFamily: var(--op-font-mono);
-    --avatar-base-border-radius: 0px;
-    --avatar-base-border-radius-rounded: 4px;
     --interactable-outline-color: var(--op-accent-primary);
     --interactable-outline-color-faint: rgba(56, 232, 255, 0.25);
 }
@@ -490,7 +485,7 @@ body.op-studio-active #op-rail-extras .op-rail-btn.op-active {
         right: auto !important;
         margin: 0 !important;
         width: clamp(460px, 40vw, 620px) !important;
-        min-width: 380px !important;
+        min-width: min(380px, calc(100dvw - var(--op-rail-width) - 20px)) !important;
         max-width: calc(100dvw - var(--op-rail-width) - 20px) !important;
         height: 100dvh !important;
         max-height: 100dvh !important;
@@ -588,29 +583,36 @@ body.op-studio-active #AdvancedFormatting.drawer-content.openDrawer {
         position: fixed !important;
         top: var(--op-stage-top) !important;
         bottom: 18px !important;
-        /* Center the whole column in the viewport, including the composer. */
+        /* Honor ST's viewport-based slider. Shift only when the rail or portrait
+           would intersect the centered column. Never write to ST preferences. */
         --op-stage-inset: calc(var(--op-rail-width) + var(--op-stage-gap));
-        left: var(--op-stage-inset) !important;
-        right: var(--op-stage-inset) !important;
-        width: auto !important;
-        max-width: 1320px !important;
+        --op-stage-end: 18px;
+        --op-stage-width: min(var(--sheldWidth, 50vw), calc(100dvw - var(--op-stage-inset) - var(--op-stage-end)));
+        left: max(var(--op-stage-inset), calc((100dvw - var(--op-stage-width)) / 2)) !important;
+        right: auto !important;
+        width: var(--op-stage-width) !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        box-sizing: border-box;
         height: auto !important;
         max-height: none !important;
-        margin: 0 auto !important;
+        margin: 0 !important;
         z-index: 30;
     }
 
-    /* Lobby View: O(1) body.op-is-lobby (plus :has() fallback only for pure JSON without extension) */
-    body.op-studio-active.op-is-lobby #sheld {
-        max-width: 1480px !important;
+    @media (min-width: 901px) {
+        body.op-studio-active:is(.op-has-portrait, .waifuMode) #sheld {
+            --op-stage-inset: calc(var(--op-rail-width) + var(--op-portrait-width) + 40px);
+        }
     }
-
-    /* When Left Portrait is Open: O(1) body.op-has-portrait (no body:has() tree scans per token!) */
-    body.op-studio-active.op-has-portrait #sheld,
-    body.op-studio-active.waifuMode #sheld {
-        --op-stage-inset: calc(var(--op-rail-width) + var(--op-portrait-width) + 40px);
-        /* On smaller screens give up the mirrored gutter before squeezing the text. */
-        right: clamp(22px, calc(100dvw - var(--op-stage-inset) - 800px), var(--op-stage-inset)) !important;
+    @media (max-width: 900px) {
+        body.op-studio-active #op-auto-portrait,
+        body.op-studio-active #op-portrait-restore { display: none !important; }
+        body.op-studio-active #sheld {
+            --op-stage-gap: 6px;
+            --op-stage-end: 6px;
+            --op-stage-width: min(max(280px, var(--sheldWidth, 50vw)), calc(100dvw - var(--op-stage-inset) - var(--op-stage-end)));
+        }
     }
 
     /* Unified Left Tall HD Character Portrait Frame (#op-auto-portrait & .zoomed_avatar[forChar]) */
@@ -1751,7 +1753,6 @@ body.op-studio-active #chat {
     padding: 24px 30px 30px 30px !important;
     gap: 20px;
     box-shadow: none;
-    text-shadow: none !important;
     contain: layout style;
 }
 
@@ -1759,8 +1760,7 @@ body.op-studio-active.waifuMode #chat {
     border-radius: 2px !important;
 }
 
-body.op-studio-active #chat .mes,
-body.op-studio-active.bubblechat #chat .mes {
+body.op-studio-active:not(.bubblechat):not(.documentstyle) #chat .mes {
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
@@ -1777,13 +1777,13 @@ body.op-studio-active #chat > .mes {
 }
 
 /* ---- 5A. AI / Bot Message (Open Editorial Prose + Warm Gold / Terracotta Rule) ---- */
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) {
     display: flex;
     flex-direction: row;
     gap: 20px;
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper {
     flex: 0 0 auto;
     width: 68px;
     display: flex;
@@ -1793,10 +1793,11 @@ body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAv
     padding-top: 2px;
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar {
     width: 68px !important;
-    height: 68px !important;
-    border-radius: 2px !important;
+    flex-shrink: 0;
+    height: calc(68px * var(--op-avatar-ratio, 1)) !important;
+    border-radius: var(--op-avatar-radius, 50%) !important;
     border: 1px solid var(--op-hairline-mid) !important;
     overflow: hidden;
     background: var(--op-card-bg);
@@ -1804,12 +1805,12 @@ body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAv
     transition: border-color 200ms ease, transform 200ms ease;
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar:hover {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar:hover {
     border-color: var(--op-accent-warm) !important;
     transform: scale(1.02);
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar img {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .mesAvatarWrapper .avatar img {
     width: 100% !important;
     height: 100% !important;
     border-radius: 0 !important;
@@ -1818,7 +1819,7 @@ body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mesAv
     object-position: center 15%;
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_block {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .mes_block {
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
@@ -1826,7 +1827,7 @@ body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_b
     margin: 0 !important;
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_block::before {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .mes_block::before {
     content: "";
     position: absolute;
     left: 0;
@@ -1837,14 +1838,14 @@ body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_b
     box-shadow: var(--op-bot-bar-glow);
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .ch_name {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .ch_name {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     margin-bottom: 10px;
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .name_text {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .name_text {
     font-family: var(--op-font-display);
     font-size: calc(var(--mainFontSize) * 1.52);
     font-weight: 500;
@@ -1861,7 +1862,7 @@ body.op-studio-active #chat .mes .timestamp {
     margin-left: 14px;
 }
 
-body.op-studio-active #chat .mes[is_user="false"]:not([is_system="true"]) .mes_text {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="false"]:not([is_system="true"]) .mes_text {
     font-family: var(--op-font-editorial);
     font-size: calc(var(--mainFontSize) * 1.09);
     line-height: 1.82;
@@ -1889,9 +1890,9 @@ body.op-studio-active.op-theme-day #chat .mes_text .dl-bubble-view > p.dl-bubble
     text-shadow: none !important;
 }
 
-/* SillyTavern's universal text shadow still paints a glyph at zero blur. */
+/* Keep shadows connected to ST while allowing the day palette to differ. */
 body.op-studio-active:not(.op-theme-day) #chat .mes_text {
-    --SmartThemeShadowColor: transparent !important;
+    --op-prose-shadow: var(--SmartThemeShadowColor);
 }
 
 body.op-studio-active:not(.op-theme-day) #chat .mes_text :is(.dl-soul-blue, .custom-dl-soul-blue) {
@@ -2040,7 +2041,7 @@ body.op-studio-active #chat .mes_text pre code {
 }
 
 /* ---- 5B. User Message (Right-Aligned Architectural Card + Framed Square Portrait) ---- */
-body.op-studio-active #chat .mes[is_user="true"] {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] {
     display: flex !important;
     flex-direction: row-reverse !important;
     justify-content: flex-start !important;
@@ -2049,7 +2050,7 @@ body.op-studio-active #chat .mes[is_user="true"] {
     padding: 12px 4px !important;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mesAvatarWrapper {
     flex: 0 0 auto;
     width: 94px;
     display: flex;
@@ -2058,11 +2059,12 @@ body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper {
     gap: 4px;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper .avatar {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mesAvatarWrapper .avatar {
     position: relative;
     width: 94px !important;
-    height: 94px !important;
-    border-radius: 2px !important;
+    flex-shrink: 0;
+    height: calc(94px * var(--op-avatar-ratio, 1)) !important;
+    border-radius: var(--op-avatar-radius, 50%) !important;
     padding: 2px !important;
     border: none !important;
     background: var(--op-user-avatar-frame) !important;
@@ -2070,17 +2072,17 @@ body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper .avatar {
     overflow: hidden;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mesAvatarWrapper .avatar img {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mesAvatarWrapper .avatar img {
     width: 100% !important;
     height: 100% !important;
-    border-radius: 1px !important;
+    border-radius: inherit !important;
     border: none !important;
     object-fit: cover;
     object-position: center 15%;
     display: block;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mes_block {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mes_block {
     position: relative;
     flex: 0 1 min(84%, 1000px) !important;
     min-width: 0;
@@ -2094,7 +2096,7 @@ body.op-studio-active #chat .mes[is_user="true"] .mes_block {
     overflow: hidden;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mes_block::before {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mes_block::before {
     content: "";
     position: absolute;
     top: 0;
@@ -2105,7 +2107,7 @@ body.op-studio-active #chat .mes[is_user="true"] .mes_block::before {
     background: var(--op-user-card-corner);
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mes_block::after {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mes_block::after {
     content: "";
     position: absolute;
     top: 0;
@@ -2116,7 +2118,7 @@ body.op-studio-active #chat .mes[is_user="true"] .mes_block::after {
     background: var(--op-user-card-topline);
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .ch_name {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .ch_name {
     position: relative;
     z-index: 1;
     display: flex;
@@ -2127,7 +2129,7 @@ body.op-studio-active #chat .mes[is_user="true"] .ch_name {
     margin-bottom: 4px;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .name_text {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .name_text {
     font-family: var(--op-font-display);
     font-size: calc(var(--mainFontSize) * 1.32);
     font-weight: 500;
@@ -2135,7 +2137,7 @@ body.op-studio-active #chat .mes[is_user="true"] .name_text {
     color: var(--op-text-bright);
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mes_text {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mes_text {
     position: relative;
     z-index: 1;
     font-family: var(--op-font-editorial);
@@ -2145,11 +2147,11 @@ body.op-studio-active #chat .mes[is_user="true"] .mes_text {
     padding: 0;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mes_text:not(:has(> .edit_textarea)) {
-    font-size: calc(var(--mainFontSize) * 0.72) !important;
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mes_text:not(:has(> .edit_textarea)) {
+    font-size: calc(var(--mainFontSize) * 0.97) !important;
 }
 
-body.op-studio-active #chat .mes[is_user="true"] .mes_text::before {
+body.op-studio-active:not(.documentstyle) #chat .mes[is_user="true"] .mes_text::before {
     content: "";
     display: block;
     width: 14px;
@@ -2181,8 +2183,9 @@ body.op-studio-active #chat .mes .op-message-toggle:focus-visible {
     outline-offset: 2px;
 }
 
+body.op-studio-active.documentstyle #chat .mes .op-message-toggle,
 body.op-studio-active #chat .mes .op-message-toggle[hidden],
-body.op-studio-active #chat .mes_block:has(> .ch_name > .op-message-toggle[aria-expanded="false"]):not(:has(> .mes_text .edit_textarea))
+body.op-studio-active:not(.documentstyle) #chat .mes_block:has(> .ch_name > .op-message-toggle[aria-expanded="false"]):not(:has(> .mes_text .edit_textarea))
     > :is(.mes_text, .mes_reasoning_details, .mes_media_wrapper, .mes_file_wrapper, .mes_bias) {
     display: none !important;
 }
@@ -2896,4 +2899,77 @@ body.op-studio-active *::after {
 
 .op-infinite-btn {
     cursor: pointer;
+}
+
+/* 2.8 · SillyTavern user preferences */
+body.op-studio-active.square-avatars { --op-avatar-radius: var(--avatar-base-border-radius, 2px); }
+body.op-studio-active.rounded-avatars { --op-avatar-radius: var(--avatar-base-border-radius-rounded, 10px); }
+body.op-studio-active.big-avatars { --op-avatar-radius: 6px; --op-avatar-ratio: 1.5; }
+body.op-studio-active.hideChatAvatars.no-timer.no-tokenCount.no-mesIDDisplay #chat .mes > .mesAvatarWrapper {
+    display: none !important;
+}
+body.op-studio-active.bubblechat #chat .mes:not([is_system="true"]) {
+    border: 1px solid var(--SmartThemeBorderColor);
+    border-radius: 13px;
+    background: var(--SmartThemeBotMesBlurTintColor);
+    padding: 16px !important;
+    margin: 0;
+}
+body.op-studio-active.bubblechat #chat .mes[is_user="true"]:not([is_system="true"]) {
+    background: var(--SmartThemeUserMesBlurTintColor);
+}
+body.op-studio-active.bubblechat:not(.documentstyle) #chat .mes[is_user="true"] .mes_block {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none;
+    flex: 1 1 auto !important;
+    max-width: none;
+    padding: 0 !important;
+}
+body.op-studio-active.bubblechat #chat .mes[is_user="true"] .mes_block::before,
+body.op-studio-active.bubblechat #chat .mes[is_user="true"] .mes_block::after { content: none; }
+body.op-studio-active.documentstyle #chat { gap: .6em; }
+body.op-studio-active.documentstyle #chat .mes_text { line-height: 1.85; font-family: var(--op-font-editorial); }
+body.op-studio-active #send_form.compact { padding: 2px 6px !important; }
+body.op-studio-active #send_form.compact #send_textarea { padding: 4px 6px !important; min-height: 30px; }
+body.op-studio-active #send_form.compact #nonQRFormItems { column-gap: 3px; }
+body.op-studio-active:not(.no-blur) :is(#chat, #send_form) {
+    -webkit-backdrop-filter: blur(var(--SmartThemeBlurStrength, 0px)) !important;
+    backdrop-filter: blur(var(--SmartThemeBlurStrength, 0px)) !important;
+}
+body.op-studio-active:not(.noShadows) #chat .mes > .mes_block > .mes_text {
+    text-shadow: 0 0 calc(var(--shadowWidth, 0) * 1px) var(--op-prose-shadow, var(--SmartThemeShadowColor));
+}
+body.op-studio-active #chat { container: op-chat / inline-size; }
+@container op-chat (max-width: 540px) {
+    body.op-studio-active:not(.documentstyle) #chat .mes:is([is_user="true"], [is_user="false"]):not([is_system="true"]) {
+        gap: 8px !important; padding: 8px 4px !important;
+    }
+    body.op-studio-active:not(.documentstyle) #chat .mes[is_user]:not([is_system="true"]) .mesAvatarWrapper,
+    body.op-studio-active:not(.documentstyle) #chat .mes[is_user]:not([is_system="true"]) .mesAvatarWrapper .avatar {
+        width: 36px !important;
+    }
+    body.op-studio-active:not(.documentstyle) #chat .mes[is_user]:not([is_system="true"]) .mesAvatarWrapper .avatar {
+        height: calc(36px * var(--op-avatar-ratio, 1)) !important;
+    }
+    body.op-studio-active:not(.documentstyle) #chat .mes[is_user]:not([is_system="true"]) .mes_block { padding: 6px 9px !important; }
+}
+
+/* Keep the restore tab outside the message column at maximum width. */
+@media (min-width: 901px) {
+    body.op-studio-active #op-portrait-restore {
+        writing-mode: vertical-rl;
+        left: calc(var(--op-rail-width) + 1px);
+        width: 18px;
+        padding: 8px 0;
+        line-height: 16px;
+        box-sizing: border-box;
+    }
+}
+body.op-studio-active #sheld { container: op-stage / inline-size; }
+@container op-stage (max-width: 560px) {
+    body.op-studio-active:not(.op-is-lobby) #chat { padding: 12px 9px !important; }
+    body.op-studio-active #send_form #nonQRFormItems { column-gap: 1px; }
+    body.op-studio-active #send_form :is(#leftSendForm,#rightSendForm) { padding-inline: 1px !important; gap: 1px; }
+    body.op-studio-active #send_form #send_textarea { min-width: 0; padding-inline: 3px !important; }
 }

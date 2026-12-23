@@ -1,5 +1,5 @@
 /**
- * Obsidian Prism Studio — All-in-One SillyTavern UI Theme & Studio Extension
+ * 黑曜棱镜 · 双主题美化 — All-in-One SillyTavern UI Theme & Studio Extension
  *
  * Self-contained single-URL extension (no separate Theme JSON import required):
  *  0. Built-in Dual Themes: Obsidian Prism (Night) + Ivory Vellum (Day), cleanly scoped to body.op-studio-active
@@ -24,7 +24,7 @@ const SNOW_FRAME_MS = 50; // ~20fps featherweight drift cadence
 const motionPreference = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 
 const ICONS = {
-    orbit: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" role="img" aria-label="Obsidian Prism Studio">
+    orbit: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" role="img" aria-label="黑曜棱镜 · 双主题美化">
         <circle cx="24" cy="24" r="21" stroke-dasharray="1 2" stroke-width="2" opacity=".7"/>
         <g>
             <circle cx="24" cy="24" r="17.5" stroke-width="2.6" stroke-dasharray="32 4 5 5 43 6 12 3"/>
@@ -581,7 +581,7 @@ function applyThemeMode(isDay) {
     const btn = document.getElementById('op-toggle-theme');
     if (btn) {
         btn.innerHTML = state.dayMode ? ICONS.moon : ICONS.sun;
-        btn.title = state.dayMode ? '切换夜间模式 · Obsidian Prism (黑曜石棱镜)' : '切换日间模式 · Ivory Vellum (象牙暖笺)';
+        btn.title = state.dayMode ? '切换夜间模式 · 黑曜棱镜' : '切换日间模式 · 象牙暖笺';
         btn.setAttribute('aria-label', btn.title);
         btn.classList.toggle('op-active', state.dayMode);
     }
