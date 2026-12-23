@@ -498,7 +498,8 @@ body.op-studio-active #op-rail-extras .op-rail-btn.op-active {
         -webkit-backdrop-filter: none !important;
         box-shadow: 16px 0 42px rgba(0, 0, 0, 0.42) !important;
         z-index: 3500 !important;
-        contain: layout style;
+        /* Fixed child menus use viewport coordinates, even in a scrolled panel. */
+        contain: style;
         transform: none;
         opacity: 0;
         transition: none !important;
@@ -2766,33 +2767,32 @@ body.op-studio-active #op-gallery-backdrop.op-visible {
     pointer-events: auto;
 }
 
-/* One-shot panel motion. Finish with transform:none so fixed-position plugin
-   dialogs retain the viewport as their containing block after the entrance. */
+/* Avoid changing the coordinate system while a dropdown measures its anchor. */
 @keyframes op-panel-enter {
-    from { opacity: 0; transform: var(--op-from, translateX(-16px)); }
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes op-gallery-enter {
+    from { opacity: 0; transform: scale(.975); }
     to { opacity: 1; transform: none; }
 }
-
-@keyframes op-section-enter {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: none; }
-}
-
-/* Keep panel entrances independent of the longer background movement. */
 @media screen {
-    body.op-studio-active #left-nav-panel      { --op-from: translateX(-24px); --op-time: 210ms; }
-    body.op-studio-active #rm_api_block        { --op-from: translateY(-16px); --op-time: 185ms; }
-    body.op-studio-active #AdvancedFormatting { --op-from: translate(-12px, 10px); --op-time: 200ms; }
-    body.op-studio-active #WorldInfo           { --op-from: perspective(1400px) rotateY(4deg); --op-time: 270ms; transform-origin: left center; }
-    body.op-studio-active #user-settings-block { --op-from: translate(-14px, -12px); --op-time: 195ms; }
-    body.op-studio-active #Backgrounds         { --op-from: scale(1.025); --op-time: 260ms; }
-    body.op-studio-active #rm_extensions_block { --op-from: translateY(20px); --op-time: 225ms; }
-    body.op-studio-active #PersonaManagement  { --op-from: translateX(16px) scale(.992); --op-time: 235ms; }
-    body.op-studio-active #right-nav-panel     { --op-from: scale(.975); --op-time: 245ms; }
-
     body.op-studio-active .drawer-content.openDrawer {
-        animation: op-panel-enter var(--op-time, 210ms) cubic-bezier(.2,.72,.2,1);
+        animation: op-panel-enter 180ms ease-out;
     }
+    body.op-studio-active #right-nav-panel.drawer-content.openDrawer {
+        animation: op-gallery-enter 245ms cubic-bezier(.2,.72,.2,1);
+    }
+}
+
+/* The rail stacks at 3010 (4005 when maximized). Raise detached menus,
+   never the in-field Select2 control or the entire settings panel. */
+body.op-studio-active > .select2-container--open,
+body.op-studio-active > .list-group,
+body.op-studio-active > [role="listbox"],
+body.op-studio-active > [role="menu"],
+body.op-studio-active > [data-popper-placement]:is(.dropdown-menu, .popper-modal, .options-content) {
+    z-index: 40000;
 }
 
 body.op-studio-active .drawer-content:not(#right-nav-panel).openDrawer {
@@ -2800,7 +2800,7 @@ body.op-studio-active .drawer-content:not(#right-nav-panel).openDrawer {
 }
 
 body.op-studio-active .drawer-content .inline-drawer-content {
-    animation: op-section-enter 160ms ease-out;
+    animation: op-panel-enter 160ms ease-out;
 }
 
 body.op-studio-active .drawer-content .inline-drawer-header {
@@ -2863,6 +2863,7 @@ body.op-studio-active.reduced-motion *::after {
 
 @media (prefers-reduced-motion: reduce) {
     body.op-studio-active .drawer-content.openDrawer,
+    body.op-studio-active #right-nav-panel.drawer-content.openDrawer,
     body.op-studio-active .drawer-content .inline-drawer-content {
         animation: none !important;
     }
